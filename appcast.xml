@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Compositor</title>
+    <item>
+      <title>Version 1.7.6</title>
+      <pubDate>Sat, 28 Nov 2026 01:03:21 +0000</pubDate>
+      <sparkle:version>81</sparkle:version>
+      <sparkle:shortVersionString>1.7.6</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/robbietilton/Compositor/releases/tag/v1.7.6</link>
+      <changes><![CDATA[GIF layers now have a scrubber and playback controls that match video layers.
+Fixed the Original delay label in the GIF timing menu.]]></changes>
+      <enclosure url="https://github.com/robbietilton/Compositor/releases/download/v1.7.6/Compositor.dmg" sparkle:edSignature="lJwiuBx5N6fnnrk2haXEH9F58gy7NjT+fiQyePxjKXnCjbT8T4N3fHCZzOjVvMC52DfYMdvdllOQy/0w67R5Dw==" length="9040658" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
