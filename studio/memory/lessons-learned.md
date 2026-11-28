@@ -1,0 +1,101 @@
+# Compositor VFX Lessons Learned & Permanent Memory
+
+This log captures the exact root causes of every defect encountered during our first Compositor VFX production run, and the permanent automated guardrails now enforced in `~/.gemini/GEMINI.md` (Directive 22), `skills/compositor-cinema-vfx/SKILL.md`, and `skills/compositor-cinema-vfx/scripts/playwright_audit.mjs`.
+
+---
+
+## Mistake Log & Root Causes
+
+### 1. Silent `.comp` Manifest Rejection on Filter Layers
+- **Symptom**: Compositor failed to load the `.comp` package silently without error dialog.
+- **Root Cause**: Swift's synthesized `Codable` for `FilterLayerSettings` has 11 non-optional fields (`progressiveFrom`, `progressiveTo`, `progressiveRadial`, `progressiveInverted`, `bloomAmount`, `bloomRadius`, `rgbSplitDistance`, `rgbSplitBlur`, `rgbSplitAngle`, `rgbSplitRadial`, `rgbSplitReach`). Passing only `{"tonal": {...}}` throws `keyNotFound`.
+- **Permanent Fix**: Always populate all 11 defaults via `base_filter_layer_settings(...)` and verify via `CHECK_1_SCHEMA_V22`.
+
+### 2. Blurry / Washed-Out Typography & Distracting Default Guides
+- **Symptom**: Canvas looked hazy/blurry with horizontal flare bars cutting across white titles, plus cyan alignment guides and a blue transform box covering the title.
+- **Root Cause**: Placed strong GPU `Bloom / Glow` (`36%`) and low-threshold `Anamorphic Flare` (`88%`) ABOVE foreground typography layers, and checked only a Pillow preview (which skipped Compositor's GPU filters).
+- **Permanent Fix**:
+  - Always place all optical GPU filters (`Bloom`, `Lens Effects`, `Progressive Blur`, `RGB Split`) **BELOW** foreground typography folders (`CHECK_3_FILTER_ORDER_TEXT_CRISP`).
+  - Keep Bloom gentle (`10–18%`), Anamorphic Flare high-threshold (`94–97%`), add `Sharpen` (Unsharp Mask), omit stray default guides, and set `activeLayerID` to a non-text group (`CHECK_6_CLEAN_CANVAS_UI`).
+
+### 3. Artificial "Sticker Halo" Around Subject Silhouette
+- **Symptom**: Thick uniform orange/cyan glowing outline wrapped around dark armor crevices, katana underside, and armpit gaps.
+- **Root Cause**: Created a clipped `Linear Dodge (Add)` layer by eroding the subject mask uniformly (`MinFilter(15)`), then inspected only a small full-frame thumbnail.
+- **Permanent Fix**: **NEVER** fabricate rim light by uniformly eroding a mask (`CHECK_2_NO_STICKER_HALO`). Preserve real studio/directional rim light or use true motivated directional light wrap only where a bright background touches an edge.
+
+### 4. Backlight & Atmospheric Depth Physics Contradiction
+- **Symptom**: A colossal blazing Solar Eclipse sat behind the hero, yet the air behind the hero's shoulders was pitch dark, flat boxy tower roofs chopped into the circular eclipse, and the hero's front chest (facing away from the eclipse) looked brightly front-lit.
+- **Root Cause**: Composited plates mechanically without checking motivated light direction and aerial perspective.
+- **Permanent Fix**:
+  - Backlit atmosphere behind a hero must scatter luminous haze (`Backlit Canyon Aerial Haze`) so distant blacks sit lighter than the foreground hero's shadow core (`CHECK_4_BACKLIGHT_DEPTH_PHYSICS`).
+  - Sculpt a clipped `Multiply` front-shadow core on a backlit hero's chest/torso while preserving top/edge rim highlights.
+  - Frame celestial light sources cleanly inside skyline gaps without harsh flat horizontal roof cutoffs.
+
+### 5. Muddy Baked Studio-Wall Glow Spill on Glowing Props
+- **Symptom**: Around the glowing orange plasma katana blade, a bloated 15–25px cloud of orange-tinted gray studio wall bled across the bright white letters of `SOLARIS`.
+- **Root Cause**: Tested cutout only on a dark navy background (hiding brown wall spill) and let neural/color-distance masks retain studio-wall light bounce around the glowing blade.
+- **Permanent Fix**: Cut **strictly the 4× supersampled solid blade geometry** (0% wall spill), then re-synthesize clean 3-stage optical glow (`7px / 22px / 54px`) on a separate `Linear Dodge (Add)` layer (`CHECK_7_NO_BAKED_GLOW_SPILL`). Always stress-test cutouts on **BRIGHT WHITE `#F5F7FA`**.
+
+### 6. Bitten Helmet Earpod & Holes in Gunmetal Forehead
+- **Symptom**: 1,334 pixels of the hero's helmet were bitten off — a straight vertical guillotine cut clipped the right earpod (`x = 554..564`), and gray-distance keying punched holes into the gunmetal forehead.
+- **Root Cause**: Applied global studio-gray color-distance keying (`dist <= 9.5`) across a gunmetal helmet whose RGB matched the studio backdrop, placed `clear_zone` overlapping the earpod, and only inspected a narrow blade crop instead of a full semantic diff map.
+- **Permanent Fix**:
+  - Always use `guided_matte.swift` (Compositor's exact He–Sun–Tang Guided Filter protecting Apple Vision's semantic interior) instead of global color-distance keying on gray/metallic subjects.
+  - Keep prop `clear_zone` strictly outside the subject's semantic contour.
+  - Mandatory `CHECK_8_SEMANTIC_HEAD_INTEGRITY` + visual inspection of the **Red Semantic Diff panel** in `playwright_audit_report.png` after EVERY edit.
+
+---
+
+## The Meta-Rule (Why Mistakes Repeated)
+Every defect escaped because of **local checking instead of full-system adversarial QA**. From now on, NO visual asset is delivered until the full **8-check Playwright Adversarial Stress-Test** passes AND all 3 visual panels (`WHITE #F5F7FA Cutout`, `Red Semantic Diff`, `Luminance Depth Map`) are inspected at 200% zoom.
+
+## Lesson 7: Never Call Uncached Disk-I/O Helpers (`CMYK.installed()` / `CMYK.chosen`) Inside SwiftUI `body`
+- **Root Cause**: Stock Compositor's `CMYK.installed()` read all `.icc` files (`~22.5 MB`) from 3 folders and constructed 7 `CGColorSpace(iccData:)` objects from scratch on every call without caching. Calling `CMYK.installed()` / `CMYK.chosen` inside `WindowMenuBar` and `ContentView.statusBar` cost **`122 ms` + `90 MB` RAM per SwiftUI body evaluation** on the main thread, starving WindowServer and freezing macOS during mouse/zoom/brush interaction.
+- **Fix Applied**:
+  1. Cached `CMYK.installed()` in memory behind `CMYK.lock` (`Compositor/IO/CMYK.swift`), invalidating only in `load(_:)` and `adopt(_:)` — reduced latency from `57.8 ms` to **`0.0009 ms/call`** (130,000× faster, 0 disk I/O).
+  2. Split `WindowMenuBar` into per-menu isolated SwiftUI structs (`WindowFileMenu`, `WindowEditMenu`, ..., `PODQuickStrip`) so high-frequency canvas updates do not re-evaluate unrelated menus.
+  3. Cropped `EditorCanvas.gpuFrame` CMYK/Alpha overlays strictly to `rect.intersection(full)` and wrapped `PODPrint` export/analysis `CGContext` work in `autoreleasepool`.
+- **Prevention Rule**: Before adding any toolbar/status-bar indicator in SwiftUI, always verify that every helper called from `body` is O(1) memory-cached with zero synchronous disk I/O or `CGColorSpace` allocation, and verify live CPU % & RSS stability over 10s after installing.
+
+## Lesson 8: Always Run Pixel-Level Anatomical Landmark & Stray-Pixel Audits on Modular Clipart Packs
+- **What Went Wrong Initially**: Assuming all `2000×2000` pre-aligned clipart PNGs fit accurately at raw 100% scale missed major anatomical defects only visible at 200% zoom with landmark guides:
+  1. Oversized hats (`firefighter hat` at `1.81×–1.85×` cranium width, `police hat` at `1.69×`, `army helmet` chin strap floating 47px under the chin).
+  2. Eyebrow & eyelash clipping (`police hat` dipping `-11px` into Woman Young's eyes; `construction` hard hat slicing eyebrows on Man & Woman).
+  3. Stray floating dirt pixels (`56–69 px` at `y=476` on the forehead inside `Man/Outfit/firefighter/firefighter 001..003.png`).
+  4. Master `.comp` generator enum-case bug (`"normal"` / `"high"` instead of `"Normal"` / `"High quality"` + missing `"colorSpace": "sRGB"`).
+- **Permanent Solution Built**:
+  - `AnatomicalFitEngine` in both `Compositor/IO/ClipartKit.swift` and `pod/clipart_builder.py` measures cached `craniumWidth`, `headCenterX`, `browTopY`, `chinY`, and `bodyWidth` dynamically from alpha masks, scales & seats hats/helmets (and mismatched external outfits) non-destructively via `LayerTransform`, and automatically scrubs stray pixels above `bodyTopY - 120`.
+  - Mandatory `playwright_clipart_audit.mjs` visual + quantitative gate checking 16/16 jobs on both `#F5F7FA` white & `#05070A` black + 200% zoom head-hat crops before delivery.
+
+## Lesson 9: Never Hardcode Data-Ingestion Schemas (2026-11-27)
+- **Rule**: No feature that ingests user/artist data (clipart packs, templates, batch pipelines, manifests, CSV exports) may hardcode folder names, fixed slot counts, or rigid attribute lists (`Gender/Skin/Age/Eyes/Job`).
+- **Implementation**: Built `DynamicClipartKit.swift` — a 100% schema-free recursive folder engine that discovers arbitrary 1..30+ slots, nested sub-groups, shared sibling folders (`Hair/`, `Props`), multi-variant/multi-subject packs (`All Combined`), per-slot Z-order & transforms (`Scale/X/Y`), optional index-code Sync Groups (`Link A/B/C`), overflow-safe O(1) batch estimation, per-slot `Lock`/`Vary` controls, dynamic `manifest.csv` columns, and per-folder local presets (`~/Library/Application Support/Compositor/ClipartPresets/`).
+- **Verified on**: 5 completely different real AnhEmEverlas packs (`Pixar Job Title`, `FRONTVIEW WOMAN TC`, `COUPLE - PUMPKIN PATCH`, `2D SNOOPY DOG / CÙNG TỶ LỆ`, `HANUKKAH ALPHABET 2`).
+
+## Lesson 10: Always Deliver Individually Separated, Movable Photoshop `.psd` Layers + Modular Extra Poses for DS (2026-11-27)
+- **Rule**: For every POD handoff to DS (especially multi-character / customizable 2–6 people designs):
+  1. Never flatten multiple characters or nameplates into a single merged layer — **separate every character, hairstyle group, nameplate, and background/prop into individually movable layers** inside a genuine Adobe Photoshop `.psd` (via `comp_to_psd.py`, verified with PIL & `sips`).
+  2. When a design supports variable counts (e.g. 2–6 friends/family members), proactively include **extra modular center/filler poses** (e.g. tucked-arms relaxed center, single-side hug left/right) both as standalone transparent PNGs and as toggleable hidden layers in the master `.psd` so DS can drag, rearrange, or duplicate effortlessly.
+  3. Always verify individual cutouts and overlapping hands/arms at **200%–300% zoom over both `#F5F7FA` white and `#05070A` black** before delivering.
+
+## Lesson 11: Never Guess Design Artwork from Tiny Thumbnails — Always Retrieve Full-Res Originals First (2026-11-27)
+- **Mistake**: On Lark task `<TASK_RECORD_ID>`, before the user logged into Lark, we guessed character design & hairstyles from a blurry 120px screenshot thumbnail (producing bare skeleton ribcages and wrong hairstyles instead of bronze knit sweaters + jeans + exact 5 original Lark RGBA hairstyles).
+- **Root Cause**: Improvising from low-resolution previews instead of pulling authentic full-resolution attachments.
+- **Permanent Fix**: Always open the source task/link properly (waiting for user login in the browser pane when auth is required), download full-resolution attachments, and **reuse authentic transparent PNGs directly** (`image.png` 5 hairstyles, official company Drive mockups) with zero unnecessary re-generation.
+
+## Lesson 12: Overlapping Fine-Detail Cutouts (Fingers/Limbs) Must Use 4× Vector Pen-Tool Paths + Edge-Ink Retouching, Never Luminance Thresholds (2026-11-27)
+- **Mistake 1 (Smeared / ragged finger bones — "đốt tay bị lem")**: Extracting bronze skeleton fingers overlapping a same-hue bronze sweater via `lum >= 68` + `diff` + box `MaxFilter` produced ragged stair-step notches, dropped darker bottom fingers (ring/pinky), bit holes into dark sleeve folds, and left muddy brown sweater triangles between fingers.
+- **Mistake 2 (Linebacker shoulder misalignment during torso synthesis)**: Calling `x_center_of(left_clean, y=120..260)` included the raised peace-sign hand in `min(xs)`, shifting `left_clean` by `80 px` and inflating `03_Person_Center_Relaxed` to `527 px` wide with hard horizontal shelves at `y=315` and `y=588`.
+- **Mistake 3 (2× oversized hairstyles on `TP-1`)**: Calling `measure_head_in_band` (`dy = h * 0.06..0.16`) on a full `910 px` Face-2 canvas instead of the tight `420 px` scaled figure measured shoulder width instead of head width, doubling hair scale.
+- **Permanent Fix**:
+  1. **5× Coordinate Grid Inspection**: Before tracing fine overlapping parts (fingers, knuckles, cuffs, props), render a 5× zoomed pixel grid with 10px/20px axis rulings to verify exact anchor coordinates.
+  2. **4× Supersampled Pen-Tool Vector Mask (`Catmull-Rom` closed splines)**: Trace smooth vector paths at 4× resolution along every phalanx, carpal, cuff, and sleeve edge, then Lanczos-downsample to 1× for Photoshop-grade sub-pixel anti-aliasing (zero threshold stairs, zero shadow blobs between fingers).
+  3. **Edge-Ink Brush Retouching**: Sample the authentic dark contour RGB from an uncontaminated white-background region (e.g., `(51, 24, 3)` from the peace-sign hand) and stroke a smooth ~1px inner rim (`hi_mask - MinFilter(9)`) along cut boundaries to seal off 100% of background color bleed on both `#F5F7FA` white and `#05070A` black.
+  4. **Tight-Crop Landmark Discipline**: Always measure anatomical landmarks (`head_cx`, `head_y0`, `head_w`, `torso_h`) on tight figure bounding boxes with explicit limb-excluding horizontal bands — NEVER on padded full canvases — and inspect the final rendered templates (`TP-1`, `TP-3`, `TP-4`, `MK-1`) plus 300% cutout crops after every refactor.
+
+## Lesson 13: DS Handoff Structure & Approval-Gated ZIP Packaging (2026-11-27)
+- **Mistake**: First ZIP (`version0.1`) shipped `.comp` only without `.psd` and with merged 3-person bodies; later updates silently overwrote the same `.zip` filename and packaged before the user asked to deliver.
+- **Permanent Fix**:
+  1. **Photoshop `.psd` Ready on Draft 1**: Export genuine multi-layer `.psd` files (verified via PIL + `sips` and proven compatible with real Adobe Photoshop) right from the first draft, using clean DS folder naming (`DS *.psd`, `MK/`, `TP/`, `Clipart_Pack/`, `Ref_Lark_Originals/`, `QA/`, `ADS.jpg`, `README_DS_CHECKLIST.txt`).
+  2. **Review First, Zip Only When Asked**: Present QA sheets and editable outputs for user approval first; ONLY create/deliver the final `.zip` when the user explicitly requests `"giao file"` / `"đóng zip"`.
+  3. **Versioned Archives**: Whenever re-packaging a revised deliverable, append explicit version suffixes (`_v1.zip`, `_v2.zip`) instead of silently overwriting a previous `.zip`.

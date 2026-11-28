@@ -1,0 +1,37 @@
+# AnhEmEverlas — Portable Cross-Platform Rules (Windows & macOS)
+
+> **100% Self-Contained & Cross-Platform:** Open this repository on **Windows or macOS** in any AI IDE (Antigravity, Gemini CLI, Cursor, Claude Code, Codex). All POD/VFX/Retouching/DS-Handoff rules, Python engines (`studio/pod/`), 6 CMYK ICC profiles (`studio/icc-profiles/`), skills (`studio/skills/`), and engineering lessons (`studio/memory/lessons-learned.md`) travel together inside this repo.
+
+Before modifying code or producing POD/Photoshop artwork, read:
+1. `studio/CONTEXT.md`
+2. `studio/memory/lessons-learned.md` (Lessons 1–13)
+3. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
+
+---
+
+## Mandatory Project Directives
+
+### 1. Adversarial Visual QA Before Delivery
+Never deliver a cutout, composite, template, or mockup after inspecting only a small thumbnail or a single dark/local crop:
+- Inspect cutouts over **BOTH bright white (`#F5F7FA`) and jet black (`#05070A`)** at **200%–300% zoom**.
+- Check semantic diff integrity on neural cutouts (zero holes/bites on heads, limbs, or metallic surfaces).
+- Verify physical lighting & depth logic (motivated backlight, aerial perspective, zero baked wall-glow spill, zero uniform eroded rim-halo outlines).
+- Inspect real final rendered outputs (`TP-*`, `MK-*`, `.psd`) rather than partial previews.
+
+### 2. Schema-Free Dynamic Data Ingestion
+Never hardcode fixed slot counts, folder names, or rigid attribute schemas for any clipart, template, batch, or CSV ingestion feature. Always discover structure dynamically from input data.
+
+### 3. Authentic Full-Res Sources & Pro Retouching for Overlapping Cutouts
+- **Never guess artwork from tiny thumbnails**: Always fetch full-resolution originals first (`python3 studio/pod/lark_fetch.py <URL|RECORD_ID>`) and reuse authentic transparent PNGs directly.
+- **No raw luminance thresholding on overlapping fine details**: When separating fingers, hands, limbs, or accessories over same-hue backgrounds, trace **4× supersampled smooth vector Pen-Tool curves (`Catmull-Rom`/Bezier)** from a 5× coordinate grid, apply an authentic **~1px Edge-Ink contour brush** sampled from a clean white-background region, and verify at **300% zoom over BOTH `#F5F7FA` white and `#05070A` black**.
+- **Tight-Crop Anatomical Landmarks**: Always measure head center, head width, and torso height on tight figure crops (excluding raised limbs), NEVER on padded full canvases.
+
+### 4. DS-Ready Photoshop `.psd` Handoff & Approval-Gated Packaging
+- **Genuine Adobe Photoshop `.psd` from Draft 1**: Export real multi-layer `.psd` files via `studio/pod/comp_to_psd.py` (or the app's 1-click `Export PSD` / `⇧⌘P`), separating every character, hairstyle group, nameplate, and background/prop into individually movable layers.
+- **Modular Extra Poses for Variable-Count Designs (2–6 people)**: Proactively include extra center/filler poses (relaxed tucked arms, hug left, hug right) as both standalone transparent 300 DPI PNGs and toggleable layers in the master `.psd`.
+- **Clean DS Folder Layout**: `DS *.psd`, `MK *.psd`, `ADS.jpg`, `MK/`, `TP/`, `Clipart_Pack/`, `Ref_Lark_Originals/`, `QA/`, `README_DS_CHECKLIST.txt`.
+- **Review First, Zip Only When Asked**: Present QA proofs for user review first; ONLY pack/deliver a `.zip` when the user explicitly requests delivery, and version updated archives (`_v1.zip`, `_v2.zip`) instead of silently overwriting.
+
+### 5. Cross-Platform Python Studio (`studio/pod/`)
+- On **Windows, macOS, and Linux**, use `studio/pod/platform_utils.py` for dynamic font/Drive/path resolution, `studio/pod/pod_preflight.py` (auto-uses Pillow `ImageCms`/LittleCMS2 on Windows & Linux, Apple ColorSync on macOS), `studio/pod/comp_to_psd.py`, and `studio/pod/lark_fetch.py`.
+- Keep local credentials strictly in `.env` (gitignored — never commit secrets or customer assets).

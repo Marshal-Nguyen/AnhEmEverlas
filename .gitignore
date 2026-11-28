@@ -18,6 +18,18 @@ xcuserdata/
 *.cer
 *.certSigningRequest
 .env
+*.env
+studio/.env
+
+# Local studio runtime outputs & customer deliverables (never commit)
+outputs/
+studio/outputs/
+backups/
+__pycache__/
+*.pyc
+*.zip
+*.psd
+*.comp/
 
 # Claude Code settings personal to this machine
 .claude/settings.local.json
