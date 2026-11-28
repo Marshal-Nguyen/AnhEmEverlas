@@ -70,7 +70,7 @@ Every defect escaped because of **local checking instead of full-system adversar
 ## Lesson 9: Never Hardcode Data-Ingestion Schemas (2026-11-27)
 - **Rule**: No feature that ingests user/artist data (clipart packs, templates, batch pipelines, manifests, CSV exports) may hardcode folder names, fixed slot counts, or rigid attribute lists (`Gender/Skin/Age/Eyes/Job`).
 - **Implementation**: Built `DynamicClipartKit.swift` — a 100% schema-free recursive folder engine that discovers arbitrary 1..30+ slots, nested sub-groups, shared sibling folders (`Hair/`, `Props`), multi-variant/multi-subject packs (`All Combined`), per-slot Z-order & transforms (`Scale/X/Y`), optional index-code Sync Groups (`Link A/B/C`), overflow-safe O(1) batch estimation, per-slot `Lock`/`Vary` controls, dynamic `manifest.csv` columns, and per-folder local presets (`~/Library/Application Support/Compositor/ClipartPresets/`).
-- **Verified on**: 5 completely different real AnhEmEverlas packs (`Pixar Job Title`, `FRONTVIEW WOMAN TC`, `COUPLE - PUMPKIN PATCH`, `2D SNOOPY DOG / CÙNG TỶ LỆ`, `HANUKKAH ALPHABET 2`).
+- **Verified on**: 5 completely different real Everlastify packs (`Pixar Job Title`, `FRONTVIEW WOMAN TC`, `COUPLE - PUMPKIN PATCH`, `2D SNOOPY DOG / CÙNG TỶ LỆ`, `HANUKKAH ALPHABET 2`).
 
 ## Lesson 10: Always Deliver Individually Separated, Movable Photoshop `.psd` Layers + Modular Extra Poses for DS (2026-11-27)
 - **Rule**: For every POD handoff to DS (especially multi-character / customizable 2–6 people designs):
@@ -79,7 +79,7 @@ Every defect escaped because of **local checking instead of full-system adversar
   3. Always verify individual cutouts and overlapping hands/arms at **200%–300% zoom over both `#F5F7FA` white and `#05070A` black** before delivering.
 
 ## Lesson 11: Never Guess Design Artwork from Tiny Thumbnails — Always Retrieve Full-Res Originals First (2026-11-27)
-- **Mistake**: On Lark task `<TASK_RECORD_ID>`, before the user logged into Lark, we guessed character design & hairstyles from a blurry 120px screenshot thumbnail (producing bare skeleton ribcages and wrong hairstyles instead of bronze knit sweaters + jeans + exact 5 original Lark RGBA hairstyles).
+- **Mistake**: On Lark task `recvBYwLWpT9lA`, before the user logged into Lark, we guessed character design & hairstyles from a blurry 120px screenshot thumbnail (producing bare skeleton ribcages and wrong hairstyles instead of bronze knit sweaters + jeans + exact 5 original Lark RGBA hairstyles).
 - **Root Cause**: Improvising from low-resolution previews instead of pulling authentic full-resolution attachments.
 - **Permanent Fix**: Always open the source task/link properly (waiting for user login in the browser pane when auth is required), download full-resolution attachments, and **reuse authentic transparent PNGs directly** (`image.png` 5 hairstyles, official company Drive mockups) with zero unnecessary re-generation.
 
@@ -99,3 +99,18 @@ Every defect escaped because of **local checking instead of full-system adversar
   1. **Photoshop `.psd` Ready on Draft 1**: Export genuine multi-layer `.psd` files (verified via PIL + `sips` and proven compatible with real Adobe Photoshop) right from the first draft, using clean DS folder naming (`DS *.psd`, `MK/`, `TP/`, `Clipart_Pack/`, `Ref_Lark_Originals/`, `QA/`, `ADS.jpg`, `README_DS_CHECKLIST.txt`).
   2. **Review First, Zip Only When Asked**: Present QA sheets and editable outputs for user approval first; ONLY create/deliver the final `.zip` when the user explicitly requests `"giao file"` / `"đóng zip"`.
   3. **Versioned Archives**: Whenever re-packaging a revised deliverable, append explicit version suffixes (`_v1.zip`, `_v2.zip`) instead of silently overwriting a previous `.zip`.
+
+## Lesson 14: Never Upscale Multi-Item Sprite Sheets to 300 DPI — Use Unified Molded-Acrylic SDF (`smin`) for Seamless Hanging Loops & Intersecting Joints (2026-11-28)
+- **Mistake 1 (Soft/blurry frames next to crisp text — "khung cứ mờ mờ")**: On Lark task `recvC8LV3qFVZh` (*Personalized Acrylic Ornament*), cropping 5 ornaments out of a single `1376×768` sheet yielded only `~380×390 px` per frame, which was then upscaled `~2.75×` onto a `1200×1200 @ 300 DPI` canvas. Placed beside native 2×-supersampled gold glitter text and crisp optical bling sparkles, the upscaled frames looked visibly blurry inside AnhEmEverlas and Photoshop.
+- **Mistake 2 (Disconnected hanging loops & double-ring seams at intersections — "thiếu liền mạch ở các chi tiết giao nhau và lỗ móc")**: Pasting a separate hanging-loop ring PNG (`motif_top_loop`) on top of the candy-cane frame and drawing touching strokes (paw toes, crossbars, ribbon bows, bauble caps, tree garlands) as independent overlapping tubes produced double translucent glass rings crossing over the red-white stripes and internal silver border seams cutting across joints.
+- **Mistake 3 (Minor matting & flare artifacts caught at 200% zoom)**:
+  - Rectangular crops of packed sheets leaked neighbor ornament corners when `keep_largest_component` kept all components `>= 120 px`.
+  - Stepped `ImageDraw.ellipse` alpha rings in `draw_bling_star` created visible circular disc halos on pure black.
+  - Threshold-isolated glitter silhouettes (Bigfoot / Standing Deer) retained tiny enclosed dark shadow pinholes inside the body.
+- **Permanent Fix** (reusable cross-platform module in `pod/acrylic_mold_sdf.py`):
+  1. **Native 300 DPI Frame & Motif Rendering**: Never upscale ~380px packed-sheet crops by 2.5×–3× for print deliverables. Render structural frames, bows, stars, snowflakes, and pine motifs natively at full 300 DPI (or 2× supersampled Lanczos-downsampled) so every element matches typography sharpness.
+  2. **Unified Molded-Acrylic SDF (`smin` Smooth Boolean Union)**:
+     - Fuse ALL structural candy-cane / neon / wood / metal strokes in a single SDF pass via polynomial smooth-min `d_candy = smin(d_closest_poly, d_second_poly, k=10..14)` so every Y-junction (paw clefts, crossbars, bauble crowns, ribbon bows, tree garlands) flows organically into ONE solid piece with **zero internal glass seams**.
+     - Integrate the hanging loop `(lx, ly, r_mid, tube_r)` directly into the **same outer clear-acrylic mold SDF**: `d_acrylic = max(smin(d_candy - glass_pad, d_loop, k=16.0), d_hole)`. Anywhere `d_candy <= 0` renders opaque fused stripes (never overwritten by a loop edge); outside `d_candy`, one continuous beveled acrylic lip sweeps smoothly around the hanging hole like a real laser-cut 3mm acrylic piece.
+     - Anchor interior decorative motifs (snowflakes, sprigs) flush against structural walls so physical cutouts look structurally connected rather than floating.
+  3. **Pinhole-Free Glitter Silhouettes & True Gaussian Optical Bling**: Flood-fill enclosed interior holes (`fill_interior_holes`) before re-rendering 2× gold-glitter silhouettes; use blurred Gaussian bloom behind sharp 4-point rays for optical bling (zero stepped circle rings); and inspect **200% zoom directly on the hanging loop & fused joints** over both `#F5F7FA` white and `#05070A` black before delivery.

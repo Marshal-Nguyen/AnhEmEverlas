@@ -4,7 +4,7 @@
 
 Before modifying code or producing POD/Photoshop artwork, read:
 1. `studio/CONTEXT.md`
-2. `studio/memory/lessons-learned.md` (Lessons 1–13)
+2. `studio/memory/lessons-learned.md` (Lessons 1–14)
 3. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
 
 ---
@@ -25,6 +25,7 @@ Never hardcode fixed slot counts, folder names, or rigid attribute schemas for a
 - **Never guess artwork from tiny thumbnails**: Always fetch full-resolution originals first (`python3 studio/pod/lark_fetch.py <URL|RECORD_ID>`) and reuse authentic transparent PNGs directly.
 - **No raw luminance thresholding on overlapping fine details**: When separating fingers, hands, limbs, or accessories over same-hue backgrounds, trace **4× supersampled smooth vector Pen-Tool curves (`Catmull-Rom`/Bezier)** from a 5× coordinate grid, apply an authentic **~1px Edge-Ink contour brush** sampled from a clean white-background region, and verify at **300% zoom over BOTH `#F5F7FA` white and `#05070A` black**.
 - **Tight-Crop Anatomical Landmarks**: Always measure head center, head width, and torso height on tight figure crops (excluding raised limbs), NEVER on padded full canvases.
+- **Native 300 DPI Molded-Acrylic Continuity (No Upscaled Sheets or Pasted Loops)**: Never upscale ~380px crops from packed multi-item sheets onto 300 DPI print canvases, and never paste hanging loops (`lỗ móc`) or overlapping structural strokes as detached layers that cross over foreground stripes. Use `studio/pod/acrylic_mold_sdf.py` (**Unified Molded-Acrylic SDF** with `smin` smooth-union) so intersecting joints and the hanging loop fuse into ONE continuous crystal beveled acrylic mold, flood-fill enclosed silhouette pinholes before glitter re-rendering, and verify **200% zoom right on the hanging loop & fused joints** over both `#F5F7FA` white and `#05070A` black.
 
 ### 4. DS-Ready Photoshop `.psd` Handoff & Approval-Gated Packaging
 - **Genuine Adobe Photoshop `.psd` from Draft 1**: Export real multi-layer `.psd` files via `studio/pod/comp_to_psd.py` (or the app's 1-click `Export PSD` / `⇧⌘P`), separating every character, hairstyle group, nameplate, and background/prop into individually movable layers.
