@@ -4,8 +4,9 @@
 
 Before modifying code or producing POD/Photoshop artwork, read:
 1. `studio/CONTEXT.md`
-2. `studio/memory/lessons-learned.md` (Lessons 1–15)
-3. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
+2. `studio/memory/lessons-learned.md` (Lessons 1–16)
+3. `studio/skills/tach-ds-render/SKILL.md` (**SKILL TÁCH DS** — AI-First Reference Render & Ref-Faithful Mockup Workflow for Gemini & Codex)
+4. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
 
 ---
 
@@ -25,7 +26,8 @@ Never hardcode fixed slot counts, folder names, or rigid attribute schemas for a
 - **Never guess artwork from tiny thumbnails**: Always fetch full-resolution originals first (`python3 studio/pod/lark_fetch.py <URL|RECORD_ID>`) and reuse authentic transparent PNGs directly.
 - **No raw luminance thresholding on overlapping fine details**: When separating fingers, hands, limbs, or accessories over same-hue backgrounds, trace **4× supersampled smooth vector Pen-Tool curves (`Catmull-Rom`/Bezier)** from a 5× coordinate grid, apply an authentic **~1px Edge-Ink contour brush** sampled from a clean white-background region, and verify at **300% zoom over BOTH `#F5F7FA` white and `#05070A` black**.
 - **Tight-Crop Anatomical Landmarks**: Always measure head center, head width, and torso height on tight figure crops (excluding raised limbs), NEVER on padded full canvases.
-- **Native 300 DPI Molded-Acrylic Continuity (No Upscaled Sheets or Pasted Loops)**: Never upscale ~380px crops from packed multi-item sheets onto 300 DPI print canvases, and never paste hanging loops (`lỗ móc`) or overlapping structural strokes as detached layers that cross over foreground stripes. Use `studio/pod/acrylic_mold_sdf.py` (**Unified Molded-Acrylic SDF** with `smin` smooth-union) so intersecting joints and the hanging loop fuse into ONE continuous crystal beveled acrylic mold, flood-fill enclosed silhouette pinholes before glitter re-rendering, and verify **200% zoom right on the hanging loop & fused joints** over both `#F5F7FA` white and `#05070A` black.
+- **AI-First Art Rendering (`SKILL TÁCH DS`) — ZERO 2D-Code Fallback for 3D/Textured Art**: Always use the active AI agent's built-in image generator (Gemini / Codex — no extra `.env` keys needed) conditioned directly on the reference photo to extract flat high-res designs (**max 1–2 detailed items per high-res render**, never 5–10 tiny crops Lanczos-upscaled 3×), generate style-matched new variants, and render ref-faithful mockups. Use `AnhEmEverlas`/Python strictly for precision matting, blank-frame prep, modular per-part clipart assembly, crisp 300 DPI typography, and layered `.psd` export. **NEVER** fall back to procedural 2D PIL/SDF code for 3D/glitter/organic art when image-gen quota runs out — pause and inform the user cleanly instead.
+- **Native 300 DPI Molded-Acrylic Continuity (For Structural Vector/Glass Masks)**: When rendering structural acrylic clear-glass rims or hanging-loop cutouts (`studio/pod/acrylic_mold_sdf.py`), fuse hanging loops and intersecting joints into ONE continuous SDF via `smin` smooth-union, flood-fill enclosed silhouette pinholes, and verify **200% zoom right on the hanging loop & fused joints** over both `#F5F7FA` white and `#05070A` black.
 
 ### 4. DS-Ready Photoshop `.psd` Handoff & Approval-Gated Packaging
 - **Genuine Adobe Photoshop `.psd` from Draft 1**: Export real multi-layer `.psd` files via `studio/pod/comp_to_psd.py` (or the app's 1-click `Export PSD` / `⇧⌘P`), keeping EVERY character sub-part (`Shadow`, `Body`, `Sneakers`, `Jeans`, `Tshirt`, `Face`, `Eyes`, `Hair`), nameplate, border, and prop as **separate editable sub-layers inside Layer Groups** (never baked into one monolithic character PNG). Always calibrate part transforms directly from official artist source PSDs (`Left.psd` / `Right.psd`), verify multi-person hugging anatomy & 300% ear/hairline fit, and use real commercial illustrated artwork (never crude PIL blobs) for organic textile borders & painted props.

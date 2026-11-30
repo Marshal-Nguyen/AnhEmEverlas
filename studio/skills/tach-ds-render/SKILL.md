@@ -1,0 +1,62 @@
+---
+name: tach-ds-render
+description: Pro DS Hybrid Workflow ("SKILL TÁCH DS") — Use the active agent's native AI image generator (Gemini / Codex) with reference images attached to extract flat high-res designs, generate matching new style variants, and render ref-faithful mockups BEFORE matting & layering in AnhEmEverlas / Photoshop (.psd). Never fall back to flat 2D procedural Python drawings for 3D/textured artwork.
+---
+
+# SKILL TÁCH DS — Pro DS Hybrid Render & Layer Assembly Workflow
+
+Use this workflow whenever a POD task includes reference photos (Etsy/Lark/Pinterest) containing 3D/textured/glitter/metallic/painted artwork, multi-design ornaments, or lifestyle mockups.
+
+---
+
+## Core Rule: Division of Labor (AI Renders Art · Studio/Python Handles Precision Assembly)
+
+1. **AI Image Model (Built-in Gemini `image-generator` / Codex Image Gen) owns ART & MATERIALITY:**
+   - Extracting flat, clean design assets from a busy reference mockup photo (`Tách DS`).
+   - Creating new variants in the EXACT same 3D/material style (e.g., adding a 10th *1st Christmas* shape matching 9 reference shapes).
+   - Rendering photorealistic mockups that faithfully match the reference lighting, folds, shadows, tree bokeh, and optical bling.
+2. **AnhEmEverlas / Python (`studio/pod/`) owns TECHNICAL PRECISION:**
+   - Clean background matting with color decontamination (`matte_solid_bg` / pure-black glass matting) — verified at **200%–300% zoom over BOTH `#F5F7FA` white and `#05070A` black**.
+   - Removing sample names cleanly to produce fulfillment Blank Frames (`Clipart_Pack/`).
+   - Assembling authentic Drive clipart with exact source-PSD coordinates (`Left.psd` / `Right.psd`) in **modular per-part Layer Groups** (`Shadow`, `Body`, `Outfit`, `Face`, `Eyes`, `Hair`).
+   - Crisp 300 DPI typography, layout alignment, CMYK preflight, and multi-layer `.comp` + Adobe Photoshop `.psd` export (`comp_to_psd.py`).
+
+---
+
+## Hard Guardrails (NEVER Violate)
+
+1. **NEVER Fall Back to Procedural 2D Code for 3D/Textured/Organic Art:**
+   - Do **NOT** replace 3D candy-cane glass, gold glitter, faceted jewels, organic cowhide/leopard textiles, floral tooled leather, or painted botanicals with PIL/Python 2D math shapes (produces flat *"thuần 2D, nhựa nhựa"* output rejected by DS QA).
+   - If the active agent's image generator hits a temporary quota cap (`HTTP 429`), **STOP and report the quota pause cleanly to the user** (or ask which model/session should finish the remaining renders) rather than silently shipping procedural 2D substitutes.
+2. **NEVER Pack 5–10 Intricate Items into One Low-Res Sheet and Lanczos-Upscale 3×:**
+   - Rendering 5 ornaments in one `1376×768` sheet gives only `~380 px` per ornament — stretching 3× to `1200×1200` makes print files blurry (*"nhìn nhỏ thì đẹp, phóng to thì mờ"*).
+   - **Rule:** Render **1 item (or at most 2 large items) per high-resolution frame** so each extracted artwork is already near print resolution (`≥ 900–1200+ px` native) before any minimal sharpening/upscaling.
+3. **Always Condition on the Reference Image Directly:**
+   - Attach/pass the user's exact reference image into the AI image generator so the model preserves the exact material richness (metallic gold trim, glitter grain, bevel highlights, color palette, proportions).
+
+---
+
+## Standard 4-Step Execution Playbook
+
+### Step 1 — `TÁCH DS` (Reference-Conditioned Flat Extraction)
+- Pass the reference image to the built-in image generator (Gemini / Codex) with these exact constraints:
+  - **Flat front-facing 2D print-ready layout** (zero perspective tilt, zero hanging cords, zero tree branches/shadows).
+  - **Pure solid `#FFFFFF` white background** (for opaque/gold-rimmed designs) OR **pure solid `#000000` black background** (ONLY when preserving translucent clear glass/crystal bevels).
+  - **Preserve 100% of original 3D materiality**: exact gold metallic bevels, fine glitter shimmer, faceted ruby gems, glossy highlights, lush pine needles — NO flattening to 2D vector/cartoon!
+  - **Blank-center or sample-name option**: request clean blank center for fulfillment templates, OR extract with sample name cleanly separated so names can be replaced in PSD.
+  - **Resolution budget**: 1–2 designs per render (NEVER 5–10 tiny items squeezed into one image).
+
+### Step 2 — Generate Matching New Variants (Style-Anchored)
+- When the brief adds new shapes/designs (e.g., *"9 mẫu ref + 1 mẫu 1st Christmas"*):
+  - Pass a Step 1 extracted flat image as the **style anchor** to the image generator so the new shape inherits the **exact same 3D material, bevel thickness, gold glitter grain, and lighting**.
+
+### Step 3 — Clean Matting, Modular Layering & `.psd` Export
+- Run clean color-decontaminated matting (`matte_solid_bg` / `matte_pure_black_glass`), strictly removing border-touching neighbor fragments (`keep_largest_component`).
+- Assemble into `AnhEmEverlas` `.comp` + Adobe Photoshop `.psd` via `studio/pod/comp_to_psd.py`:
+  - Separate every editable element into its own movable layer / Layer Group (`BG`, `Border`, `Frame`, per-part `Clipart`, `Custom_Names`, `Quotes`, `Bling`).
+- Run mandatory **200%–300% Dual-Backdrop Visual QA** (`#F5F7FA` white & `#05070A` black) on every extracted asset and final print template.
+
+### Step 4 — Ref-Faithful Mockup (`MK` & `ADS`)
+- **Priority 1:** Use official company Mockup PSD templates (with real Smart Objects / folds / lighting) when available on Drive.
+- **Priority 2:** Use **AI Image-to-Image Mockup Rendering** conditioned on BOTH our finished flat design AND the reference mockup photo — matching the exact scene lighting, reflections, fabric folds, or Christmas tree bokeh & optical bling.
+- Keep `ADS` badges / editable text overlays as separate top layers inside `MK *.psd`.
