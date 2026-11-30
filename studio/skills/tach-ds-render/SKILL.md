@@ -51,10 +51,13 @@ Use this workflow whenever a POD task includes reference photos (Etsy/Lark/Pinte
   - Pass a Step 1 extracted flat image as the **style anchor** to the image generator so the new shape inherits the **exact same 3D material, bevel thickness, gold glitter grain, and lighting**.
 
 ### Step 3 — Clean Matting, Modular Layering & `.psd` Export
-- Run clean color-decontaminated matting (`matte_solid_bg` / `matte_pure_black_glass`), strictly removing border-touching neighbor fragments (`keep_largest_component`).
+- **Topological Solid-Body Matting (NEVER Global Luminance Knockout)**:
+  - For glossy white, cream, metallic, or clear-acrylic items rendered on `#FFFFFF`, use `studio/pod/matte_ai_acrylic_ornament.py` (strict border flood-fill `sat <= 7, min_rgb >= 245` + **BFS exterior-distance bevel guard `ext_dist >= 85 px`** @ 2048px + narrow 2 px fringe color decontamination). This protects **100% of glossy white specular highlights** inside stripes and outer acrylic bevel rims from black pitting or punched holes, while preserving translucent crystal hanging-tab bridges.
+  - When rendering pure-white/clear-glass items from scratch where the prompt allows, prefer a **solid contrasting flat studio backdrop** (e.g., cobalt blue `#1B4FD8` or dark charcoal `#181C24`, never colliding with art colors) so white specular glints separate cleanly from the background.
+  - Never paste chunky procedural PIL starbursts over photorealistic 3D AI renders (keep optional bling hidden or ultra-subtle on a separate toggleable layer).
 - Assemble into `AnhEmEverlas` `.comp` + Adobe Photoshop `.psd` via `studio/pod/comp_to_psd.py`:
   - Separate every editable element into its own movable layer / Layer Group (`BG`, `Border`, `Frame`, per-part `Clipart`, `Custom_Names`, `Quotes`, `Bling`).
-- Run mandatory **200%–300% Dual-Backdrop Visual QA** (`#F5F7FA` white & `#05070A` black) on every extracted asset and final print template.
+- Run mandatory **200%–400% Dual-Backdrop & Outer-Bevel Macro Visual QA** (`#F5F7FA` white & `#000000`/`#05070A` black) inspecting curved outer bevels, hanging tabs, and glossy white highlights before sign-off.
 
 ### Step 4 — Ref-Faithful Mockup (`MK` & `ADS`)
 - **Priority 1:** Use official company Mockup PSD templates (with real Smart Objects / folds / lighting) when available on Drive.
