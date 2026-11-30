@@ -4,7 +4,7 @@
 
 Before modifying code or producing POD/Photoshop artwork, read:
 1. `studio/CONTEXT.md`
-2. `studio/memory/lessons-learned.md` (Lessons 1–14)
+2. `studio/memory/lessons-learned.md` (Lessons 1–15)
 3. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
 
 ---
@@ -28,7 +28,7 @@ Never hardcode fixed slot counts, folder names, or rigid attribute schemas for a
 - **Native 300 DPI Molded-Acrylic Continuity (No Upscaled Sheets or Pasted Loops)**: Never upscale ~380px crops from packed multi-item sheets onto 300 DPI print canvases, and never paste hanging loops (`lỗ móc`) or overlapping structural strokes as detached layers that cross over foreground stripes. Use `studio/pod/acrylic_mold_sdf.py` (**Unified Molded-Acrylic SDF** with `smin` smooth-union) so intersecting joints and the hanging loop fuse into ONE continuous crystal beveled acrylic mold, flood-fill enclosed silhouette pinholes before glitter re-rendering, and verify **200% zoom right on the hanging loop & fused joints** over both `#F5F7FA` white and `#05070A` black.
 
 ### 4. DS-Ready Photoshop `.psd` Handoff & Approval-Gated Packaging
-- **Genuine Adobe Photoshop `.psd` from Draft 1**: Export real multi-layer `.psd` files via `studio/pod/comp_to_psd.py` (or the app's 1-click `Export PSD` / `⇧⌘P`), separating every character, hairstyle group, nameplate, and background/prop into individually movable layers.
+- **Genuine Adobe Photoshop `.psd` from Draft 1**: Export real multi-layer `.psd` files via `studio/pod/comp_to_psd.py` (or the app's 1-click `Export PSD` / `⇧⌘P`), keeping EVERY character sub-part (`Shadow`, `Body`, `Sneakers`, `Jeans`, `Tshirt`, `Face`, `Eyes`, `Hair`), nameplate, border, and prop as **separate editable sub-layers inside Layer Groups** (never baked into one monolithic character PNG). Always calibrate part transforms directly from official artist source PSDs (`Left.psd` / `Right.psd`), verify multi-person hugging anatomy & 300% ear/hairline fit, and use real commercial illustrated artwork (never crude PIL blobs) for organic textile borders & painted props.
 - **Modular Extra Poses for Variable-Count Designs (2–6 people)**: Proactively include extra center/filler poses (relaxed tucked arms, hug left, hug right) as both standalone transparent 300 DPI PNGs and toggleable layers in the master `.psd`.
 - **Clean DS Folder Layout**: `DS *.psd`, `MK *.psd`, `ADS.jpg`, `MK/`, `TP/`, `Clipart_Pack/`, `Ref_Lark_Originals/`, `QA/`, `README_DS_CHECKLIST.txt`.
 - **Review First, Zip Only When Asked**: Present QA proofs for user review first; ONLY pack/deliver a `.zip` when the user explicitly requests delivery, and version updated archives (`_v1.zip`, `_v2.zip`) instead of silently overwriting.
