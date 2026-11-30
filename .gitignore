@@ -41,3 +41,4 @@ BUILD_PLAN.md
 # Local depth-model plan, and the results it brings back (models, depth maps, reports)
 /DEPTH_MODEL_PLAN.md
 /depth-model-results/
+.lark_shortlink_cache.json

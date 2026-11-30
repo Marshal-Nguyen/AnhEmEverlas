@@ -31,6 +31,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -389,19 +390,113 @@ def list_records(token: str, app_token: str, table_id: str, limit: int = 20, sea
     return records
 
 
-def find_record_by_share_or_title(token: str, app_token: str, table_id: str, needle: str) -> dict | None:
+def _shortlink_cache_path() -> Path:
+    return STUDIO_ROOT / ".lark_shortlink_cache.json"
+
+
+def _load_shortlink_cache() -> dict[str, dict[str, str]]:
+    p = _shortlink_cache_path()
+    if p.exists():
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+
+def _save_shortlink_cache(cache: dict[str, dict[str, str]]) -> None:
+    try:
+        p = _shortlink_cache_path()
+        p.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.chmod(p, 0o600)
+    except Exception:
+        pass
+
+
+def _short_code_from_url(url: str | None) -> str | None:
+    if not url:
+        return None
+    m = re.search(r"/record/([A-Za-z0-9]+)", url)
+    return m.group(1) if m else None
+
+
+def find_record_by_share_or_title(
+    token: str,
+    app_token: str,
+    table_id: str,
+    needle: str,
+    short_code: str | None = None,
+) -> dict | None:
+    # 1. Instant local cache lookup for `/record/<short_code>` links!
+    cache = _load_shortlink_cache()
+    if short_code and short_code in cache:
+        hit = cache[short_code]
+        try:
+            return fetch_record_by_id(token, hit["app_token"], hit["table_id"], hit["record_id"])
+        except Exception:
+            pass
+
+    # 2. Scan newest-modified records first via POST /records/search
+    # If resolving a `/record/<short_code>` link, resolve `shared_url` in parallel 25-record `batch_get` chunks!
+    sort_payload: dict = {"field_names": ["Task"]} if short_code else {}
+    try:
+        flds = api_json(f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/fields?page_size=100", token=token)
+        field_names = {f.get("field_name") for f in (flds.get("data", {}).get("items") or [])}
+        for cand in ("Modifield date", "Modified date", "Last Modified", "Start Date"):
+            if cand in field_names:
+                sort_payload["sort"] = [{"field_name": cand, "desc": True}]
+                break
+    except Exception:
+        pass
+
     page_token = None
-    for _ in range(20):
+    for _ in range(10):
         url = f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/search?page_size=100"
         if page_token:
             url += f"&page_token={urllib.parse.quote(page_token)}"
-        res = api_json(url, method="POST", token=token, payload={})
-        for it in res.get("data", {}).get("items") or []:
-            if it.get("record_id") == needle:
-                return it
-            blob = json.dumps(it, ensure_ascii=False)
-            if needle.lower() in blob.lower():
-                return it
+        res = api_json(url, method="POST", token=token, payload=sort_payload)
+        items = res.get("data", {}).get("items") or []
+        if not items:
+            break
+
+        if short_code:
+            ids = [it["record_id"] for it in items if it.get("record_id")]
+            chunks = [ids[i : i + 25] for i in range(0, len(ids), 25)]
+
+            def _fetch_chunk(chunk_ids: list[str]) -> list[dict]:
+                bg = api_json(
+                    f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/batch_get",
+                    method="POST",
+                    token=token,
+                    payload={"record_ids": chunk_ids, "with_shared_url": True},
+                )
+                return bg.get("data", {}).get("records") or []
+
+            matched: dict | None = None
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                futs = [pool.submit(_fetch_chunk, ch) for ch in chunks]
+                for fut in as_completed(futs):
+                    for rec in fut.result():
+                        sc = _short_code_from_url(rec.get("shared_url"))
+                        if sc:
+                            cache[sc] = {
+                                "app_token": app_token,
+                                "table_id": table_id,
+                                "record_id": rec["record_id"],
+                            }
+                            if sc == short_code:
+                                matched = rec
+            _save_shortlink_cache(cache)
+            if matched:
+                return matched
+        else:
+            for it in items:
+                if it.get("record_id") == needle:
+                    return it
+                blob = json.dumps(it, ensure_ascii=False)
+                if needle.lower() in blob.lower():
+                    return it
+
         if not res.get("data", {}).get("has_more"):
             break
         page_token = res["data"].get("page_token")
@@ -471,7 +566,7 @@ def main() -> int:
     if record_id:
         rec = fetch_record_by_id(token, app_token, table_id, record_id)
     else:
-        rec = find_record_by_share_or_title(token, app_token, table_id, short_code or args.target)
+        rec = find_record_by_share_or_title(token, app_token, table_id, short_code or args.target, short_code=short_code)
         if not rec:
             print(f"ERROR: Could not find record matching '{args.target}' in table {table_id}.", file=sys.stderr)
             return 1
