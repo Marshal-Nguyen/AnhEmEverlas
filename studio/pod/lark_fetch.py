@@ -307,7 +307,8 @@ def extract_attachments(fields: dict) -> list[dict]:
                     "file_token": item["file_token"],
                     "size": item.get("size", 0),
                     "type": item.get("type", ""),
-                    "tmp_url": item.get("tmp_url") or item.get("url"),
+                    "url": item.get("url"),
+                    "tmp_url": item.get("tmp_url"),
                 })
     return found
 
@@ -318,18 +319,50 @@ def download_attachment(token: str, att: dict, dst_dir: Path, idx: int) -> Path:
     dst = dst_dir / f"{idx:02d}_{safe_name}"
 
     file_token = att["file_token"]
-    dl_url = att.get("tmp_url") or f"{OPEN_API}/drive/v1/medias/{file_token}/download"
     headers = {"Authorization": f"Bearer {token}"}
-    req = urllib.request.Request(dl_url, headers=headers, method="GET")
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            dst.write_bytes(resp.read())
-        return dst
-    except urllib.error.HTTPError:
-        req2 = urllib.request.Request(f"{OPEN_API}/drive/v1/medias/{file_token}/download", headers=headers, method="GET")
-        with urllib.request.urlopen(req2, timeout=60) as resp2:
-            dst.write_bytes(resp2.read())
-        return dst
+
+    # 1. Direct download via att["url"] (includes ?extra={"bitablePerm":...} for External/Advanced Bases!)
+    if att.get("url"):
+        try:
+            req = urllib.request.Request(att["url"], headers=headers, method="GET")
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                dst.write_bytes(resp.read())
+            return dst
+        except urllib.error.HTTPError:
+            pass
+
+    # 2. Signed temporary download URL via att["tmp_url"] (JSON -> stream URL)
+    if att.get("tmp_url"):
+        try:
+            meta = api_json(att["tmp_url"], token=token)
+            urls = meta.get("data", {}).get("tmp_download_urls") or []
+            if urls and urls[0].get("tmp_download_url"):
+                req_tmp = urllib.request.Request(urls[0]["tmp_download_url"], method="GET")
+                with urllib.request.urlopen(req_tmp, timeout=60) as resp_tmp:
+                    dst.write_bytes(resp_tmp.read())
+                return dst
+        except Exception:
+            pass
+
+    # 3. Fallback direct media download endpoint
+    req2 = urllib.request.Request(f"{OPEN_API}/drive/v1/medias/{file_token}/download", headers=headers, method="GET")
+    with urllib.request.urlopen(req2, timeout=60) as resp2:
+        dst.write_bytes(resp2.read())
+    return dst
+
+
+def fetch_record_by_id(token: str, app_token: str, table_id: str, record_id: str) -> dict:
+    """Fetches a single record via modern POST /records/batch_get (works on External & Advanced Bases)."""
+    res = api_json(
+        f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/batch_get",
+        method="POST",
+        token=token,
+        payload={"record_ids": [record_id], "with_shared_url": True},
+    )
+    recs = res.get("data", {}).get("records") or []
+    if not recs:
+        raise RuntimeError(f"Record '{record_id}' not found in table '{table_id}'.")
+    return recs[0]
 
 
 def list_records(token: str, app_token: str, table_id: str, limit: int = 20, search: str | None = None) -> list[dict]:
@@ -337,10 +370,10 @@ def list_records(token: str, app_token: str, table_id: str, limit: int = 20, sea
     page_token = None
     while len(records) < limit:
         page_size = min(100, limit - len(records)) if not search else 100
-        url = f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records?page_size={page_size}"
+        url = f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/search?page_size={page_size}"
         if page_token:
             url += f"&page_token={urllib.parse.quote(page_token)}"
-        res = api_json(url, token=token)
+        res = api_json(url, method="POST", token=token, payload={})
         items = res.get("data", {}).get("items") or []
         for it in items:
             if search:
@@ -359,10 +392,10 @@ def list_records(token: str, app_token: str, table_id: str, limit: int = 20, sea
 def find_record_by_share_or_title(token: str, app_token: str, table_id: str, needle: str) -> dict | None:
     page_token = None
     for _ in range(20):
-        url = f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records?page_size=100"
+        url = f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/search?page_size=100"
         if page_token:
             url += f"&page_token={urllib.parse.quote(page_token)}"
-        res = api_json(url, token=token)
+        res = api_json(url, method="POST", token=token, payload={})
         for it in res.get("data", {}).get("items") or []:
             if it.get("record_id") == needle:
                 return it
@@ -414,7 +447,10 @@ def main() -> int:
         for it in items:
             rid = it.get("record_id", "")
             f = it.get("fields", {})
-            title = next((format_field_value(v) for v in f.values() if isinstance(v, str) and v.strip()), "(untitled)")
+            title = format_field_value(f.get("Task")) or next(
+                (format_field_value(v) for v in f.values() if isinstance(v, (str, list)) and format_field_value(v).strip()),
+                "(untitled)",
+            )
             ptype = format_field_value(f.get("Product Type", ""))
             ds = format_field_value(f.get("DS Member", ""))
             atts = len(extract_attachments(f))
@@ -433,8 +469,7 @@ def main() -> int:
         return 1
 
     if record_id:
-        res = api_json(f"{OPEN_API}/bitable/v1/apps/{app_token}/tables/{table_id}/records/{record_id}", token=token)
-        rec = res["data"]["record"]
+        rec = fetch_record_by_id(token, app_token, table_id, record_id)
     else:
         rec = find_record_by_share_or_title(token, app_token, table_id, short_code or args.target)
         if not rec:
@@ -443,7 +478,10 @@ def main() -> int:
 
     rid = rec["record_id"]
     fields = rec.get("fields", {})
-    title = next((format_field_value(v) for v in fields.values() if isinstance(v, str) and len(v.strip()) > 3), rid)
+    title = format_field_value(fields.get("Task")) or next(
+        (format_field_value(v) for v in fields.values() if isinstance(v, (str, list)) and len(format_field_value(v).strip()) > 3),
+        rid,
+    )
     safe_title = re.sub(r"[/\\:*?\"<>|]", "-", title).strip()[:80]
     task_dir = Path(args.out_dir) if args.out_dir else (STUDIO_ROOT / "outputs/tasks" / f"{rid} - {safe_title}")
     ref_dir = task_dir / "Ref_Lark_Originals"
