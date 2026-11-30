@@ -59,7 +59,12 @@ Use this workflow whenever a POD task includes reference photos (Etsy/Lark/Pinte
   - Separate every editable element into its own movable layer / Layer Group (`BG`, `Border`, `Frame`, per-part `Clipart`, `Custom_Names`, `Quotes`, `Bling`).
 - Run mandatory **200%–400% Dual-Backdrop & Outer-Bevel Macro Visual QA** (`#F5F7FA` white & `#000000`/`#05070A` black) inspecting curved outer bevels, hanging tabs, and glossy white highlights before sign-off.
 
-### Step 4 — Ref-Faithful Mockup (`MK` & `ADS`)
-- **Priority 1:** Use official company Mockup PSD templates (with real Smart Objects / folds / lighting) when available on Drive.
-- **Priority 2:** Use **AI Image-to-Image Mockup Rendering** conditioned on BOTH our finished flat design AND the reference mockup photo — matching the exact scene lighting, reflections, fabric folds, or Christmas tree bokeh & optical bling.
-- Keep `ADS` badges / editable text overlays as separate top layers inside `MK *.psd`.
+### Step 4 — Ref-Faithful 7-Shot Mockup Gallery (`MK/`), Customall `PREVIEW.jpg` & Lean Handoff
+- **Cross-Mockup Design & Model Consistency (CRITICAL)**:
+  - Always condition lifestyle AI mockups **strictly on our finished `TP/<RecordID> Sample.png`** (never pass a different-border RnD ref that overwrites our finished border!). Keep the **same human models & outfits** consistent across `ADS.jpg` / `MK-DF.jpg` and secondary lifestyle shots (`MK-3.jpg`).
+- **Standard Lean DS + PS + Customall Handoff Structure**:
+  - Root: `<Product Type>.psd` (with hidden `safe zone` guide group + top `custom` / `custom name` group) + exact `<CustomNameFont>.ttf`/`.otf` for Customall font upload!
+  - `TP/`: `File in.png` (clean fulfillment blank) + `<RecordID> Sample.png` (full sample).
+  - `MK/` (`1200×1200`): `ADS.jpg` (hero + `"CUSTOMIZE YOUR DESIGN"` badge), `MK-DF.jpg` (exact same hero, NO badge), `MK-1.jpg` (angled bed/scene), `MK-2.jpg` (full flat upright scale ref), `MK-3.jpg` (cozy lifestyle with same models), `MK-review.jpg` (realistic top-down review flat-lay), and **`PREVIEW.jpg` (BLANK product mockup with NO clipart & NO custom names — used by Customall for live customer preview!)**.
+- **Edge-Hugging Borders & Massive Hero Proportions**:
+  - Keep decorative borders slim (6%–8% outer perimeter, bleeding off edges) so hero personalized clipart reaches **50%–54% of canvas height** and stays bold and legible in tiny mobile ad thumbnails. Keep non-essential secondary clutter hidden/optional in the `.psd`.

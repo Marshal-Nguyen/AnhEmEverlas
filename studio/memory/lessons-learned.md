@@ -146,3 +146,25 @@ Every defect escaped because of **local checking instead of full-system adversar
   2. **BFS Exterior-Distance Bevel Guard (`ext_dist >= 85 px` @ 2048px)**: Compute multi-source BFS pixel distance inward from the exterior `#FFFFFF` boundary (`sat <= 7, min_rgb >= 245`). Any neutral bright patch inside the outer clear-acrylic bevel band (`min_ext_d < 85 px`) is **strictly protected at `alpha = 255`** (except the enclosed pure-white hanging hole `mean_lum >= 250, area >= 1500` and its wrapping translucent crystal hanging-tab bridge). Only deep enclosed flat voids (`min_ext_d >= 85 px`, `sat <= 6`, `mean_lum <= 244.8`, `area >= 300`) become transparent.
   3. **Macro 300%–400% Outer-Bevel & Specular QA on Pure `#000000` Black**: Always zoom 300%–400% directly into curved outer bevel highlights, hanging tab glass, and glossy white/cream stripes over pure `#000000` black before sign-off. Never cover photorealistic 3D hanging holes with chunky procedural PIL starbursts (keep optional bling hidden or ultra-subtle).
   4. **Contrasting Backdrop Option for Future Glass/White Renders**: When prompting AI (`SKILL TÁCH DS`) for pure-white, silver, or clear-acrylic ornaments, rendering on a **solid contrasting matte backdrop** (e.g., flat cobalt blue `#1B4FD8` or dark charcoal `#181C24`, avoiding any color present in the art) eliminates white-highlight vs. white-background ambiguity at the source.
+
+## Lesson 18: Real DS + PS + Customall Production Benchmark (Audited from Shipped `recvBMGE5dy6YE` Deliverable, 2026-11-30)
+- **What We Audited**: Direct inspection of the shipped production DS handoff folder (`DS - 2026/2026 Nov/recvBMGE5dy6YE - My Unbiological Sister - Personalized Fleece Blanket`) — exact file structure, 29-layer `Fleece Blanket.psd` (`5315×6102`), custom font file, `TP/` pair, and full 7-shot `MK/` gallery.
+- **7 Production Standards Adopted Permanently**:
+  1. **Exact Lean DS Folder & File Convention (Customall-Ready)**:
+     - Root: `<Product Type>.psd` (master print PSD) + exact `<CustomNameFont>.ttf`/`.otf` included so PS can upload the exact custom-name font into Customall without guessing!
+     - `TP/`: Exactly 2 files — `File in.png` (clean fulfillment blank without clipart/names) and `<RecordID> Sample.png` (full sample showing exact clipart & custom-name placement).
+     - `MK/` (7 standardized `1200×1200` shots):
+       - `ADS.jpg` (hero lifestyle WITH `"CUSTOMIZE YOUR DESIGN"` top-right badge)
+       - `MK-DF.jpg` (EXACT same hero photo WITHOUT badge — Store default thumbnail)
+       - `MK-1.jpg` (3/4 angled bed drape showing scale & softness)
+       - `MK-2.jpg` (person holding full blanket upright in sunlit room — full flat view + size ref)
+       - `MK-3.jpg` (cozy sofa lifestyle featuring the **same models & outfits** as `ADS.jpg`)
+       - `MK-review.jpg` (realistic top-down bed flat-lay for review section)
+       - `PREVIEW.jpg` (**BLANK hanging/flat product mockup WITHOUT clipart or custom names** — used by Customall as the live interactive personalization preview canvas!).
+  2. **Master PSD Structure (`safe zone` + `custom` / `custom name`)**:
+     - Include a hidden `safe zone` guide group (outer bleed + inner print safe frame + center clipart/text safe zone), separate `Color Fill` + border + props + quote groups, optional props toggled off cleanly when they crowd the hero, and a top `custom` group containing the sample clipart + `custom name` editable text layers.
+  3. **Slim Edge-Hugging Borders (6%–8%) → Massive Hero Subjects (50%+ Height!)**:
+     - Never let bulky corner motifs swallow 18%–22% of the canvas. Keep decorative borders tight and flat along the outer 6%–8% perimeter (bleeding off the edges) so the title (`y = 200..1300`), central clipart characters (**~50%–54% of blanket height!**), and full-width bottom quote (`4,100+ px` wide) breathe boldly and read clearly even in tiny mobile ad thumbnails.
+  4. **100% Cross-Mockup Design & Model Consistency**:
+     - Every single mockup (`ADS`, `MK-DF`, `MK-1`, `MK-2`, `MK-3`, `MK-review`) MUST display the **exact same pixel-consistent design** from `TP/<RecordID> Sample.png` — NEVER pass a conflicting-border RnD ref (like `02_image.png`) into an AI mockup render where it can overwrite our finished `TP` border! Condition lifestyle mockups strictly on our finished `TP` (and keep the same human models/outfits across `ADS` and `MK-3`).
+  5. **Clean Intentional Decluttering**: If a secondary motif (like side cactuses) shrinks or crowds the central custom clipart or footer text, keep it as a **hidden optional layer** inside the `.psd` and omit it from the final `TP`/`MK` so the hero characters & typography maximize visual impact.
