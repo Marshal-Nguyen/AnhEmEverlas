@@ -221,12 +221,15 @@ final class EditorAutomation {
             guard session.projectURL != nil else { throw Failure("Use save_project_copy to write an untitled project.") }
             guard await workspace.current.controller.save() else { throw Failure("The project wasn’t saved.") }
             return project(workspace.current)
-        case "save_project_copy", "export_png", "preview":
+        case "save_project_copy", "export_png", "export_psd", "preview":
             guard let snapshot = session.projectSnapshot() else { throw busy }
             if action == "save_project_copy" {
                 try await ProjectStore.shared.save(snapshot, to: folder.appendingPathComponent("result.comp"))
             } else if action == "export_png" {
                 try await ImageExporter.shared.exportPNG(snapshot, to: folder.appendingPathComponent("result.png"))
+            } else if action == "export_psd" {
+                let psd = try await ImageExporter.shared.psdData(snapshot).data
+                try psd.write(to: folder.appendingPathComponent("result.psd"), options: .atomic)
             } else {
                 let preview = try await ImageExporter.shared.automationPreview(snapshot)
                 try preview.write(to: folder.appendingPathComponent("result.png"), options: .atomic)

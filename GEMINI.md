@@ -3,10 +3,10 @@
 > **100% Self-Contained & Cross-Platform:** Open this repository on **Windows or macOS** in any AI IDE (Antigravity, Gemini CLI, Cursor, Claude Code, Codex). All POD/VFX/Retouching/DS-Handoff rules, Python engines (`studio/pod/`), 6 CMYK ICC profiles (`studio/icc-profiles/`), skills (`studio/skills/`), and engineering lessons (`studio/memory/lessons-learned.md`) travel together inside this repo.
 
 Before modifying code or producing POD/Photoshop artwork, read:
-1. `studio/CONTEXT.md`
-2. `studio/memory/lessons-learned.md` (Lessons 1–19)
-3. `studio/skills/tach-ds-render/SKILL.md` (**SKILL TÁCH DS** — AI-First Reference Render & Ref-Faithful Mockup Workflow for Gemini & Codex)
-4. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
+1. `studio/skills/lark-pod-autopilot/SKILL.md` (**Lark POD Hybrid Autopilot** — Master 5-Stage End-to-End Playbook triggered automatically on any Lark task link, combining Lark API + `SKILL TÁCH DS` + Python + live `anhemeverlas` MCP!)
+2. `studio/skills/tach-ds-render/SKILL.md` (**SKILL TÁCH DS** — AI-First Reference Render & Ref-Faithful Mockup Workflow for Gemini & Codex)
+3. `studio/memory/lessons-learned.md` (Lessons 1–19)
+4. `studio/CONTEXT.md` & `studio/GUIDE_CLIPART_VARIANT_SOP.md`
 
 ---
 

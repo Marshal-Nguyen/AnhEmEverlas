@@ -45,7 +45,26 @@ import urllib.request
 import webbrowser
 
 STUDIO_ROOT = Path(__file__).resolve().parent.parent
-ENV_PATH = STUDIO_ROOT / ".env"
+
+
+def _resolve_env_path() -> Path:
+    """Auto-discovers `.env` across Compositor-Studio root, repo root, studio/, or pod/."""
+    pod_dir = Path(__file__).resolve().parent
+    candidates = [
+        STUDIO_ROOT / ".env",
+        STUDIO_ROOT.parent / ".env",
+        pod_dir / ".env",
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    # On a fresh clone of AnhEmEverlas (`repo/studio/pod/lark_fetch.py`), default to repo root `.env`
+    if STUDIO_ROOT.name == "studio":
+        return STUDIO_ROOT.parent / ".env"
+    return STUDIO_ROOT / ".env"
+
+
+ENV_PATH = _resolve_env_path()
 OPEN_API = "https://open.larksuite.com/open-apis"
 OAUTH_REDIRECT = "http://127.0.0.1:8765/callback"
 OAUTH_SCOPES = "bitable:app:readonly drive:drive:readonly offline_access"
@@ -503,9 +522,39 @@ def find_record_by_share_or_title(
     return None
 
 
+def interactive_setup(env_path: Path) -> int:
+    """1-command new-machine setup wizard: saves Lark credentials to .env (chmod 600) and runs 1-time OAuth login."""
+    cur = load_dotenv(env_path)
+    print(f"=== AnhEmEverlas Lark Setup ({env_path}) ===")
+    prompts = [
+        ("LARK_APP_ID", "Lark App ID (cli_...)"),
+        ("LARK_APP_SECRET", "Lark App Secret"),
+        ("LARK_BASE_TOKEN", "Default Lark Base Token (optional)"),
+        ("LARK_TABLE_ID", "Default Lark Table ID (optional)"),
+    ]
+    updates: dict[str, str] = {}
+    for key, label in prompts:
+        existing = cur.get(key, "")
+        hint = " [Enter to keep current]" if existing else ""
+        val = input(f"{label}{hint}: ").strip()
+        if val:
+            updates[key] = val
+        elif existing:
+            updates[key] = existing
+    if not updates.get("LARK_APP_ID") or not updates.get("LARK_APP_SECRET"):
+        print("ERROR: LARK_APP_ID and LARK_APP_SECRET are required.", file=sys.stderr)
+        return 1
+    update_dotenv(env_path, updates)
+    print(f"Saved credentials to {env_path} (chmod 600). Starting 1-time OAuth login...")
+    oauth_login(updates["LARK_APP_ID"], updates["LARK_APP_SECRET"])
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fetch Lark Base task & full-res attachments via official API")
     parser.add_argument("target", nargs="?", help="Lark record URL, Record ID (rec...), or search keyword")
+    parser.add_argument("--setup", action="store_true", help="1-command new-machine wizard: configure .env + OAuth login")
+    parser.add_argument("--status", action="store_true", help="Check Lark .env & OAuth readiness (prints no secrets)")
     parser.add_argument("--login", action="store_true", help="Run 1-time OAuth 2.0 login (for External Bases)")
     parser.add_argument("--tenant", action="store_true", help="Force tenant_access_token instead of user_access_token")
     parser.add_argument("--app", help="Override Lark Base app_token")
@@ -517,14 +566,29 @@ def main() -> int:
     parser.add_argument("--out-dir", help="Custom output directory")
     args = parser.parse_args()
 
+    if args.setup:
+        return interactive_setup(ENV_PATH)
+
     env = load_dotenv(ENV_PATH)
     app_id = env.get("LARK_APP_ID", "")
     app_secret = env.get("LARK_APP_SECRET", "")
     default_app = args.app or env.get("LARK_BASE_TOKEN", "")
     default_table = args.table or env.get("LARK_TABLE_ID", "")
 
+    if args.status:
+        has_user = bool(env.get("LARK_USER_REFRESH_TOKEN") or env.get("LARK_USER_ACCESS_TOKEN"))
+        print(f"env_path={ENV_PATH} exists={ENV_PATH.exists()}")
+        print(f"app_credentials={'OK' if (app_id and app_secret) else 'MISSING'}")
+        print(f"default_base={'OK' if (default_app and default_table) else 'UNSET'}")
+        print(f"user_oauth={'OK (auto-refresh)' if has_user else 'NEEDS --login'}")
+        return 0 if (app_id and app_secret and has_user) else 2
+
     if not app_id or not app_secret:
-        print(f"ERROR: Missing LARK_APP_ID / LARK_APP_SECRET in {ENV_PATH}", file=sys.stderr)
+        print(
+            f"ERROR: Missing LARK_APP_ID / LARK_APP_SECRET in {ENV_PATH}.\n"
+            f"Run once on a new machine: python3 {Path(__file__).name} --setup",
+            file=sys.stderr,
+        )
         return 1
 
     if args.login:

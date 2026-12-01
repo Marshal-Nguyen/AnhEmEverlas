@@ -69,6 +69,7 @@ tool("save_project", "Save an already named project to its current .comp file.")
 tool("save_project_copy", "Write a .comp copy to a new local path, leaving the open tab attached to its current file.",
      ["path": string])
 tool("export_png", "Export the full canvas as a flattened PNG to a new local path.", ["path": string])
+tool("export_psd", "Export the full layered project as an Adobe Photoshop .psd file (preserving layers, groups, masks, blend modes and DPI) to a new local path.", ["path": string])
 tool("add_layer", "Add a blank pixel layer or group above the selection.", [:],
      ["kind": ["enum": ["pixel", "group"]], "name": string])
 tool("add_text", "Create an editable text layer. Position is the layer’s top-left corner in canvas pixels.",
@@ -223,9 +224,10 @@ struct Editor {
             if action == "import_media", directory.boolValue { throw Problem("Import requires one regular file.") }
             source = url
         }
-        if action == "save_project_copy" || action == "export_png", let path = arguments.removeValue(forKey: "path") as? String {
+        if action == "save_project_copy" || action == "export_png" || action == "export_psd",
+           let path = arguments.removeValue(forKey: "path") as? String {
             let url = URL(fileURLWithPath: (path as NSString).expandingTildeInPath).standardizedFileURL
-            let suffix = action == "save_project_copy" ? "comp" : "png"
+            let suffix = action == "save_project_copy" ? "comp" : (action == "export_psd" ? "psd" : "png")
             var directory: ObjCBool = false
             guard url.pathExtension.lowercased() == suffix,
                   FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path, isDirectory: &directory),
@@ -283,7 +285,8 @@ struct Editor {
         var value = reply["result"] as? JSON ?? [:]
         if let destination {
             // Copied into place, never over anything: the copy fails if something has appeared there since.
-            let produced = folder.appendingPathComponent(action == "save_project_copy" ? "result.comp" : "result.png")
+            let producedName = action == "save_project_copy" ? "result.comp" : (action == "export_psd" ? "result.psd" : "result.png")
+            let produced = folder.appendingPathComponent(producedName)
             try FileManager.default.copyItem(at: produced, to: destination)
             value["path"] = destination.path
         }
