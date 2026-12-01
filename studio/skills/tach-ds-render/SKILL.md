@@ -59,6 +59,14 @@ Use this workflow whenever a POD task includes reference photos (Etsy/Lark/Pinte
   - Separate every editable element into its own movable layer / Layer Group (`BG`, `Border`, `Frame`, per-part `Clipart`, `Custom_Names`, `Quotes`, `Bling`).
 - Run mandatory **200%–400% Dual-Backdrop & Outer-Bevel Macro Visual QA** (`#F5F7FA` white & `#000000`/`#05070A` black) inspecting curved outer bevels, hanging tabs, and glossy white highlights before sign-off.
 
+### Step 3b — Typography Lockup, 3-Tier Focal Hierarchy (`Chính – Phụ`) & Tactile Title Effects
+- **Commercial POD Font Discovery**: Pull authentic commercial POD `.ttf`/`.otf` fonts from the mounted DS font pool (never default to plain OS system fonts for hero quotes/names), and copy the exact custom-name `.ttf`/`.otf` into the task root folder for PS/Customall.
+- **Strict 3-Tier Visual Hierarchy (`Có nhấn, có chính phụ rõ ràng`)**:
+  - **Tier 1 (Chính)**: Hero custom clipart (~50%–54% canvas height) + display title + main focal phrase (1 unified punchy accent color, spanning nearly full safe width).
+  - **Tier 2 (Phụ)**: Compact supporting serif/slab setup lines (`2.8×–3.8×` smaller than hero script words, tight cohesive leading — never loose floating lines) + slim prop/bench + legible custom names.
+  - **Tier 3 (Nền/Khung)**: Slim 6%–8% edge-hugging border bleeding off edges; toggle non-essential secondary props hidden inside `.psd` if they crowd Tier 1.
+- **Tactile Title Effects (`Effect Title`)**: Always render hero display titles with sculpted 3D bevel, warm tonal depth, cohesive double-rim outline, and rich material texture (cowhide/leather/gold-glitter/enamel/foil) faithful to the reference — never flat single-stroke text.
+
 ### Step 4 — Ref-Faithful 7-Shot Mockup Gallery (`MK/`), Customall `PREVIEW.jpg` & Lean Handoff
 - **Cross-Mockup Design & Model Consistency (CRITICAL)**:
   - Always condition lifestyle AI mockups **strictly on our finished `TP/<RecordID> Sample.png`** (never pass a different-border RnD ref that overwrites our finished border!). Keep the **same human models & outfits** consistent across `ADS.jpg` / `MK-DF.jpg` and secondary lifestyle shots (`MK-3.jpg`).

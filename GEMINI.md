@@ -4,7 +4,7 @@
 
 Before modifying code or producing POD/Photoshop artwork, read:
 1. `studio/CONTEXT.md`
-2. `studio/memory/lessons-learned.md` (Lessons 1–18)
+2. `studio/memory/lessons-learned.md` (Lessons 1–19)
 3. `studio/skills/tach-ds-render/SKILL.md` (**SKILL TÁCH DS** — AI-First Reference Render & Ref-Faithful Mockup Workflow for Gemini & Codex)
 4. `studio/GUIDE_CLIPART_VARIANT_SOP.md`
 
