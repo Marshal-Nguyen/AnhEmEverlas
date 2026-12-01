@@ -12,8 +12,10 @@ final class MCPConnect {
 
     static let chatGPTBundleIDs = ["com.openai.chat", "com.openai.codex"]
     static let claudeBundleID = "com.anthropic.claudefordesktop"
-    static let header = "[mcp_servers.compositor]"
+    static let header = "[mcp_servers.anhemeverlas]"
+    static let legacyHeader = "[mcp_servers.compositor]"
 
+    private(set) var antigravityConnected = false
     private(set) var chatGPTConnected = false
     /// When Connect added Compositor to ChatGPT's settings, this session: a ChatGPT already running then reads them
     /// only once it's started again.
@@ -49,14 +51,82 @@ final class MCPConnect {
         bundleIDs.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
     }
 
+    static var antigravityFolder: URL { home.appendingPathComponent(".gemini/config", isDirectory: true) }
     static var chatGPTFolder: URL { home.appendingPathComponent(".codex", isDirectory: true) }
     static var claudeFolder: URL { home.appendingPathComponent("Library/Application Support/Claude", isDirectory: true) }
 
     func refresh() {
+        antigravityConnected = Self.antigravityHasApp(in: Self.antigravityFolder)
         let text = (try? String(contentsOf: Self.chatGPTFolder.appendingPathComponent("config.toml"), encoding: .utf8)) ?? ""
         chatGPTConnected = Self.containsCompositor(text)
         claudeInstalled = Self.claudeHasCompositor(in: Self.claudeFolder)
         if claudeInstalled { claudeWaiting = false }
+    }
+
+    // MARK: Antigravity
+
+    func connectAntigravity() {
+        problem = nil
+        do {
+            try Self.addAntigravity(in: Self.antigravityFolder)
+        } catch {
+            problem = "Couldn't add AnhEmEverlas to Antigravity's MCP settings."
+        }
+        refresh()
+    }
+
+    func disconnectAntigravity() {
+        problem = nil
+        do {
+            try Self.removeAntigravity(in: Self.antigravityFolder)
+        } catch {
+            problem = "Couldn't remove AnhEmEverlas from Antigravity's MCP settings."
+        }
+        refresh()
+    }
+
+    static func antigravityHasApp(in folder: URL) -> Bool {
+        let config = folder.appendingPathComponent("mcp_config.json")
+        guard let data = try? Data(contentsOf: config),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let servers = json["mcpServers"] as? [String: Any] else { return false }
+        return servers["anhemeverlas"] != nil || servers["compositor"] != nil
+    }
+
+    static func addAntigravity(in folder: URL) throws {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: folder.path) {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
+        let config = folder.appendingPathComponent("mcp_config.json")
+        var root: [String: Any] = [:]
+        if let data = try? Data(contentsOf: config) {
+            let backup = folder.appendingPathComponent("mcp_config.json.before-anhemeverlas")
+            if !fm.fileExists(atPath: backup.path) {
+                try data.write(to: backup, options: .atomic)
+            }
+            if let existing = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                root = existing
+            }
+        }
+        var servers = (root["mcpServers"] as? [String: Any]) ?? [:]
+        servers.removeValue(forKey: "compositor")
+        servers["anhemeverlas"] = ["command": helper, "args": [] as [String]]
+        root["mcpServers"] = servers
+        let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        try out.write(to: config, options: .atomic)
+    }
+
+    static func removeAntigravity(in folder: URL) throws {
+        let config = folder.appendingPathComponent("mcp_config.json")
+        guard let data = try? Data(contentsOf: config),
+              var root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              var servers = root["mcpServers"] as? [String: Any] else { return }
+        servers.removeValue(forKey: "anhemeverlas")
+        servers.removeValue(forKey: "compositor")
+        root["mcpServers"] = servers
+        let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        try out.write(to: config, options: .atomic)
     }
 
     // MARK: ChatGPT
@@ -70,23 +140,23 @@ final class MCPConnect {
         do {
             try Self.addCompositor(in: Self.chatGPTFolder)
             chatGPTConnectedAt = Date()
-        } catch { problem = "Couldn't add Compositor to ChatGPT's settings." }
+        } catch { problem = "Couldn't add AnhEmEverlas to ChatGPT's settings." }
         refresh()
     }
 
     func disconnectChatGPT() {
         problem = nil
         chatGPTConnectedAt = nil
-        do { try Self.removeCompositor(in: Self.chatGPTFolder) } catch { problem = "Couldn't take Compositor out of ChatGPT's settings." }
+        do { try Self.removeCompositor(in: Self.chatGPTFolder) } catch { problem = "Couldn't take AnhEmEverlas out of ChatGPT's settings." }
         refresh()
     }
 
-    /// Adds Compositor's section to config.toml in `folder`, replacing an old one; keeps a copy of the settings as they
+    /// Adds AnhEmEverlas's section to config.toml in `folder`, replacing an old one; keeps a copy of the settings as they
     /// were the first time.
     static func addCompositor(in folder: URL) throws {
         let config = folder.appendingPathComponent("config.toml")
         let existing = (try? String(contentsOf: config, encoding: .utf8)) ?? ""
-        let backup = folder.appendingPathComponent("config.toml.before-compositor")
+        let backup = folder.appendingPathComponent("config.toml.before-anhemeverlas")
         if !existing.isEmpty, !FileManager.default.fileExists(atPath: backup.path) {
             try existing.write(to: backup, atomically: true, encoding: .utf8)
         }
@@ -100,17 +170,23 @@ final class MCPConnect {
     }
 
     static func containsCompositor(_ text: String) -> Bool {
-        text.components(separatedBy: .newlines).contains { $0.trimmingCharacters(in: .whitespaces) == header }
+        text.components(separatedBy: .newlines).contains {
+            let t = $0.trimmingCharacters(in: .whitespaces)
+            return t == header || t == legacyHeader
+        }
     }
 
-    /// `text` with Compositor's section (and any `[mcp_servers.compositor.*]` under it) taken out; every other line
+    /// `text` with AnhEmEverlas's section (and any legacy Compositor section) taken out; every other line
     /// left exactly as it was.
     static func removing(from text: String) -> String {
         var kept: [String] = []
         var skipping = false
         for line in text.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("[") { skipping = trimmed == header || trimmed.hasPrefix("[mcp_servers.compositor.") }
+            if trimmed.hasPrefix("[") {
+                skipping = trimmed == header || trimmed.hasPrefix("[mcp_servers.anhemeverlas.")
+                    || trimmed == legacyHeader || trimmed.hasPrefix("[mcp_servers.compositor.")
+            }
             if !skipping { kept.append(line) }
         }
         while let last = kept.last, last.trimmingCharacters(in: .whitespaces).isEmpty { kept.removeLast() }
@@ -178,23 +254,25 @@ final class MCPConnect {
         }
     }
 
-    /// Compositor's extension among Claude's, or Compositor in Claude's settings file (set up by hand).
+    /// AnhEmEverlas's extension among Claude's, or in Claude's settings file (set up by hand).
     static func claudeHasCompositor(in folder: URL) -> Bool {
         let fm = FileManager.default
         let extensions = folder.appendingPathComponent("Claude Extensions", isDirectory: true)
         for item in (try? fm.contentsOfDirectory(at: extensions, includingPropertiesForKeys: nil)) ?? [] {
             if let data = try? Data(contentsOf: item.appendingPathComponent("manifest.json")),
                let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               manifest["name"] as? String == "compositor" { return true }
+               let name = manifest["name"] as? String,
+               name == "anhemeverlas" || name == "compositor" { return true }
         }
         if let data = try? Data(contentsOf: folder.appendingPathComponent("claude_desktop_config.json")),
            let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           (config["mcpServers"] as? [String: Any])?["compositor"] != nil { return true }
+           let servers = config["mcpServers"] as? [String: Any],
+           servers["anhemeverlas"] != nil || servers["compositor"] != nil { return true }
         return false
     }
 
     /// A Claude extension (.mcpb, a zip): a manifest and a small script that starts the companion in this app, or
-    /// in Compositor wherever it has since moved.
+    /// in AnhEmEverlas wherever it has since moved.
     static func makeClaudeExtension() throws -> URL {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("claude-extension-\(UUID().uuidString)", isDirectory: true)
@@ -205,11 +283,11 @@ final class MCPConnect {
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         var manifest: [String: Any] = [
             "manifest_version": "0.3",
-            "name": "compositor",
-            "display_name": "Compositor",
+            "name": "anhemeverlas",
+            "display_name": "AnhEmEverlas",
             "version": semver(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"),
-            "description": "Edit images in Compositor: layers, text, shapes, painting, adjustments, masks and export.",
-            "author": ["name": "Compositor"],
+            "description": "Edit images in AnhEmEverlas: layers, text, shapes, painting, adjustments, masks, POD/CMYK and export.",
+            "author": ["name": "AnhEmEverlas"],
             "server": ["type": "binary", "entry_point": "server/compositor-mcp",
                        "mcp_config": ["command": "/bin/sh", "args": ["${__dirname}/server/compositor-mcp"]]],
             "compatibility": ["platforms": ["darwin"]],
@@ -221,7 +299,7 @@ final class MCPConnect {
         }
         let json = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         try json.write(to: stage.appendingPathComponent("manifest.json"))
-        let file = work.appendingPathComponent("Compositor.mcpb")
+        let file = work.appendingPathComponent("AnhEmEverlas.mcpb")
         let zip = Process()
         zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
         zip.currentDirectoryURL = stage

@@ -115,8 +115,8 @@ private struct GeneralSettings: View {
                         .accessibilityHint(mcpDescription)
                     }
                     Divider()
-                    Text("Add Compositor to your AI app").font(SettingsText.note).foregroundStyle(.secondary)
-                    // With MCP control off, no AI app can use Compositor: the rows are dimmed and show no connection,
+                    Text("Add AnhEmEverlas to your AI app").font(SettingsText.note).foregroundStyle(.secondary)
+                    // With MCP control off, no AI app can use AnhEmEverlas: the rows are dimmed and show no connection,
                     // though what's connected is kept for when it's turned on again.
                     ForEach(MCPClient.allCases, id: \.self) { MCPClientRow(client: $0, allowed: access == .allowed) }
                         .disabled(access != .allowed)
@@ -175,9 +175,9 @@ private struct UpdateSettings: View {
                     Text("Read what changed in each version on GitHub.")
                         .foregroundStyle(.secondary)
                     Button {
-                        openURL(URL(string: "https://github.com/robbietilton/Compositor/releases")!)
+                        openURL(URL(string: "https://github.com/Marshal-Nguyen/AnhEmEverlas")!)
                     } label: {
-                        Text("View GitHub Releases").padding(.horizontal, 14)
+                        Text("View GitHub Repository").padding(.horizontal, 14)
                     }
                     .buttonStyle(EditorToolbarPillStyle())
                 }
@@ -197,10 +197,10 @@ private struct UpdateSettings: View {
     }
 }
 
-/// The AI apps an MCP connection is set up in. ChatGPT and Claude connect from here (see MCPConnect); Claude Code takes
-/// a line pasted into Terminal, which the sandboxed app can't run itself.
+/// The AI apps an MCP connection is set up in. Antigravity, ChatGPT and Claude connect from here (see MCPConnect);
+/// Claude Code takes a line pasted into Terminal, which the sandboxed app can't run itself.
 private enum MCPClient: String, CaseIterable {
-    case chatGPT = "ChatGPT", claude = "Claude", claudeCode = "Claude Code"
+    case antigravity = "Antigravity", chatGPT = "ChatGPT", claude = "Claude", claudeCode = "Claude Code"
 }
 
 private struct MCPClientRow: View {
@@ -211,27 +211,42 @@ private struct MCPClientRow: View {
     @State private var copied = false
 
     private var claudeCodeSetup: String {
-        "claude mcp add --scope user compositor -- '\(MCPConnect.helper.replacingOccurrences(of: "'", with: "'\\''"))'"
+        "claude mcp add --scope user anhemeverlas -- '\(MCPConnect.helper.replacingOccurrences(of: "'", with: "'\\''"))'"
+    }
+
+    private var isConnectedDot: Bool {
+        guard allowed else { return false }
+        switch client {
+        case .antigravity: return connect.antigravityConnected
+        case .chatGPT: return connect.chatGPTConnected
+        case .claude: return connect.claudeConnected
+        case .claudeCode: return false
+        }
     }
 
     private var note: String {
         if !allowed {
             switch client {
-            case .chatGPT: return "Adds Compositor to ChatGPT."
-            case .claude: return "Adds Compositor to Claude as an extension."
+            case .antigravity: return "Adds AnhEmEverlas to Antigravity (~/.gemini/config/mcp_config.json)."
+            case .chatGPT: return "Adds AnhEmEverlas to ChatGPT / Codex."
+            case .claude: return "Adds AnhEmEverlas to Claude as an extension."
             case .claudeCode: return "Paste into Terminal."
             }
         }
         switch client {
+        case .antigravity:
+            return connect.antigravityConnected
+                ? "Connected. Reload Antigravity MCP servers or open a new chat to use AnhEmEverlas."
+                : "Adds AnhEmEverlas to Antigravity (~/.gemini/config/mcp_config.json)."
         case .chatGPT:
             if MCPConnect.installed(MCPConnect.chatGPTBundleIDs) == nil { return "ChatGPT isn't on this Mac." }
-            if !connect.chatGPTConnected { return "Adds Compositor to ChatGPT." }
+            if !connect.chatGPTConnected { return "Adds AnhEmEverlas to ChatGPT / Codex." }
             return connect.chatGPTNeedsRestart ? "Connected. Restart ChatGPT to start using it." : "Connected. Ask ChatGPT in a new chat."
         case .claude:
             if MCPConnect.installed([MCPConnect.claudeBundleID]) == nil { return "Claude isn't on this Mac." }
             if connect.claudeConnected { return "Connected. Ask Claude in a new chat." }
             if connect.claudeInstalled { return "Disconnected. To remove it from Claude too, use Claude's Settings › Plugins." }
-            return connect.claudeWaiting ? "Click Install in Claude to finish." : "Adds Compositor to Claude as an extension."
+            return connect.claudeWaiting ? "Click Install in Claude to finish." : "Adds AnhEmEverlas to Claude as an extension."
         case .claudeCode:
             return "Paste into Terminal."
         }
@@ -242,7 +257,7 @@ private struct MCPClientRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 5) {
                     Text(client.rawValue).font(SettingsText.name)
-                    if allowed, client == .chatGPT ? connect.chatGPTConnected : client == .claude && connect.claudeConnected {
+                    if isConnectedDot {
                         Circle().fill(.green).frame(width: 6, height: 6).accessibilityLabel("Connected")
                     }
                 }
@@ -251,6 +266,12 @@ private struct MCPClientRow: View {
             Spacer()
             Group {
             switch client {
+            case .antigravity:
+                if connect.antigravityConnected {
+                    Button("Disconnect") { connect.disconnectAntigravity() }
+                } else {
+                    Button("Connect") { connect.connectAntigravity() }
+                }
             case .chatGPT:
                 if connect.chatGPTConnected {
                     Button("Disconnect") { connect.disconnectChatGPT() }
@@ -278,7 +299,7 @@ private struct MCPClientRow: View {
             .controlSize(.small)
         }
         .onAppear { connect.refresh() }
-        // Back from Claude or ChatGPT: see what changed there.
+        // Back from Antigravity, Claude or ChatGPT: see what changed there.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in connect.refresh() }
     }
 }

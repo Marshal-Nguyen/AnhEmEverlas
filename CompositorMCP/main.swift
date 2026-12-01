@@ -327,7 +327,7 @@ func handle(_ editor: Editor, _ message: Any) -> JSON? {
         clientName = (params["clientInfo"] as? JSON)?["name"] as? String ?? ""
         let asked = params["protocolVersion"] as? String
         result = ["protocolVersion": asked.flatMap { protocols.contains($0) ? $0 : nil } ?? protocols[0],
-                  "capabilities": ["tools": JSON()], "serverInfo": ["name": "compositor", "version": "1.0.0"],
+                  "capabilities": ["tools": JSON()], "serverInfo": ["name": "anhemeverlas", "version": "1.8.1"],
                   "instructions": "Start with list_projects. Tools that edit require the active project ID. "
                       + "Use preview to inspect the canvas and undo to reverse edits."]
     case "ping":

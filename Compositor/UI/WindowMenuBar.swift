@@ -376,6 +376,7 @@ private struct WindowPODMenu: View {
 private struct PODQuickStrip: View {
     @Bindable var session: EditorSession
     var applicationDelegate: CompositorApplicationDelegate?
+    @Environment(\.openSettings) private var openSettings
     private var hasDocument: Bool { session.document != nil }
     private var canStartProject: Bool { applicationDelegate?.projects.canStart ?? false }
     private var activeProfile: CMYKProfile? { session.proofProfile ?? CMYK.chosen }
@@ -465,6 +466,18 @@ private struct PODQuickStrip: View {
             .buttonStyle(.plain)
             .disabled(!hasDocument || !canStartProject)
             .help("Open Export As with 300 DPI print / POD settings (CMYK TIFF/PDF or DTG Halftone PNG)")
+
+            Button {
+                openSettings()
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 11, weight: .medium))
+                    .frame(width: 22, height: 20)
+                    .background(.white.opacity(0.08), in: Capsule())
+                    .foregroundStyle(.primary)
+            }
+            .buttonStyle(.plain)
+            .help("Settings — Appearance, Local MCP Control (Antigravity / ChatGPT / Claude) & Shortcuts (⌘,)")
         }
     }
 

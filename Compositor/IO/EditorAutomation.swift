@@ -89,7 +89,7 @@ final class EditorAutomation {
             guard (try? FileManager.default.removeItem(at: url)) != nil else { continue }
             let reply: [String: Any]
             if handling {
-                reply = ["error": "Compositor is handling another request. Try again when it finishes."]
+                reply = ["error": "AnhEmEverlas is handling another request. Try again when it finishes."]
             } else {
                 handling = true
                 do {
@@ -99,7 +99,7 @@ final class EditorAutomation {
                           let arguments = request["arguments"] as? [String: Any] else { throw Failure("Invalid request.") }
                     // Disconnected in Settings: Claude's extension stays in Claude, and this is what turns it away.
                     if MCPConnect.isClaude(request["client"] as? String), MCPConnect.shared.claudeDisconnected {
-                        throw Failure("Compositor is disconnected from Claude. Connect it again in Compositor's Settings.")
+                        throw Failure("AnhEmEverlas is disconnected from Claude. Connect it again in AnhEmEverlas's Settings.")
                     }
                     try await authorize(in: workspace.window)
                     guard deadline >= Date().timeIntervalSince1970 else {
@@ -147,7 +147,7 @@ final class EditorAutomation {
             }
         }
         guard MCPAccess.current == .allowed else {
-            throw Failure("MCP control is off. Enable Allow MCP control in Compositor → Settings → General.")
+            throw Failure("MCP control is off. Enable Allow MCP control in AnhEmEverlas → Settings → General.")
         }
     }
 
