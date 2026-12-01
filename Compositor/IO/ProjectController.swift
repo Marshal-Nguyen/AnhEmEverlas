@@ -241,25 +241,80 @@ final class ProjectController {
             targetSession = session
         }
         do {
-            let size = selected.canvasSize
             let combo = selected.combo
-            let loadedLayers: [(name: String, asset: ImportedImage, transform: LayerTransform)] = try await Task.detached(priority: .userInitiated) {
-                var result: [(String, ImportedImage, LayerTransform)] = []
+            let docW = combo.canvasWidth > 0 ? combo.canvasWidth : selected.canvasSize
+            let docH = combo.canvasHeight > 0 ? combo.canvasHeight : selected.canvasSize
+            let loadedItems: [(groupName: String?, name: String, asset: ImportedImage, transform: LayerTransform)] = try await Task.detached(priority: .userInitiated) {
+                var result: [(String?, String, ImportedImage, LayerTransform)] = []
                 for (index, item) in combo.layers.enumerated() {
                     guard let cg = ClipartKit.loadLayerImage(item.asset.url, scrubAboveY: item.scrubAboveY) else { continue }
                     let thumb = try PixelAdjust.thumbnail(of: cg)
                     let layerName = "\(index + 1). \(item.slot) – \(item.asset.name)"
                     let p = item.placement
-                    let xform = LayerTransform(origin: CGPoint(x: p.originX, y: p.originY),
-                                               size: CGSize(width: p.width, height: p.height))
-                    result.append((layerName, ImportedImage(image: cg, thumbnail: thumb, name: layerName), xform))
+                    let xform = LayerTransform(
+                        origin: CGPoint(x: p.originX, y: p.originY),
+                        size: CGSize(width: p.width, height: p.height),
+                        flipX: p.flipX
+                    )
+                    result.append((item.subjectGroupName, layerName, ImportedImage(image: cg, thumbnail: thumb, name: layerName), xform))
                 }
                 return result
             }.value
-            guard !loadedLayers.isEmpty else { return }
-            let layers = loadedLayers.map { ImageLayer(id: UUID(), asset: $0.asset, name: $0.name, isVisible: true, transform: $0.transform) }
+            guard !loadedItems.isEmpty else { return }
+
+            // Group layers by Subject when a Multi-Subject Scene is loaded (each subject becomes a real editable Layer Group).
+            var layers: [ImageLayer] = []
+            var groupIDByName: [String: UUID] = [:]
+            for item in loadedItems {
+                if let grpName = item.groupName {
+                    let grpID: UUID
+                    if let existing = groupIDByName[grpName] {
+                        grpID = existing
+                    } else {
+                        grpID = UUID()
+                        groupIDByName[grpName] = grpID
+                        let groupBox = loadedItems
+                            .filter { $0.groupName == grpName }
+                            .reduce(CGRect.null) { acc, entry in
+                                let r = CGRect(origin: entry.transform.origin, size: entry.transform.size)
+                                return acc.isNull ? r : acc.union(r)
+                            }
+                        let grpTransform = LayerTransform(
+                            origin: groupBox.isNull ? .zero : groupBox.origin,
+                            size: groupBox.isNull ? CGSize(width: docW, height: docH) : groupBox.size
+                        )
+                        layers.append(ImageLayer(
+                            id: grpID,
+                            asset: nil,
+                            name: grpName,
+                            isVisible: true,
+                            transform: grpTransform,
+                            parentID: nil,
+                            isGroup: true
+                        ))
+                    }
+                    layers.append(ImageLayer(
+                        id: UUID(),
+                        asset: item.asset,
+                        name: item.name,
+                        isVisible: true,
+                        transform: item.transform,
+                        parentID: grpID,
+                        isGroup: false
+                    ))
+                } else {
+                    layers.append(ImageLayer(
+                        id: UUID(),
+                        asset: item.asset,
+                        name: item.name,
+                        isVisible: true,
+                        transform: item.transform
+                    ))
+                }
+            }
+
             targetSession.clearProject()
-            let doc = CanvasDocument(id: UUID(), width: size, height: size, layers: layers, resolution: 300)
+            let doc = CanvasDocument(id: UUID(), width: docW, height: docH, layers: layers, resolution: 300)
             targetSession.document = doc
             targetSession.activeLayerID = layers.last?.id
             targetSession.viewport.fit(documentSize: doc.size)

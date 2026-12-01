@@ -36,9 +36,19 @@ nonisolated struct ClipartPlacement: Equatable, Hashable, Sendable {
     var width: Double
     var height: Double
     var scale: Double
+    var flipX: Bool
+
+    init(originX: Double, originY: Double, width: Double, height: Double, scale: Double, flipX: Bool = false) {
+        self.originX = originX
+        self.originY = originY
+        self.width = width
+        self.height = height
+        self.scale = scale
+        self.flipX = flipX
+    }
 
     static func identity(size: Int) -> ClipartPlacement {
-        ClipartPlacement(originX: 0, originY: 0, width: Double(size), height: Double(size), scale: 1.0)
+        ClipartPlacement(originX: 0, originY: 0, width: Double(size), height: Double(size), scale: 1.0, flipX: false)
     }
 }
 
@@ -117,6 +127,16 @@ nonisolated struct ClipartResolvedLayer: Equatable, Hashable, Sendable {
     let placement: ClipartPlacement
     /// When non-nil, pixels strictly above this Y coordinate (in source pixel space) are scrubbed transparent to remove stray dust.
     let scrubAboveY: Int?
+    /// Optional subject group name for Multi-Subject Scenes (creates a real Compositor Layer Group per subject).
+    let subjectGroupName: String?
+
+    init(slot: String, asset: ClipartAsset, placement: ClipartPlacement, scrubAboveY: Int?, subjectGroupName: String? = nil) {
+        self.slot = slot
+        self.asset = asset
+        self.placement = placement
+        self.scrubAboveY = scrubAboveY
+        self.subjectGroupName = subjectGroupName
+    }
 }
 
 /// One concrete, rule-validated combination of layers ready to preview, load into Compositor, or export.
@@ -140,6 +160,9 @@ nonisolated struct ClipartCombination: Identifiable, Sendable {
     let dynamicMetadata: [String: String]
     let dynamicSlotOrder: [String]
     let dynamicSubfolder: String?
+    /// Explicit document dimensions (`0` = fall back to square library `canvasSize`).
+    let canvasWidth: Int
+    let canvasHeight: Int
 
     init(
         id: String,
@@ -158,7 +181,9 @@ nonisolated struct ClipartCombination: Identifiable, Sendable {
         warnings: [String],
         dynamicMetadata: [String: String] = [:],
         dynamicSlotOrder: [String] = [],
-        dynamicSubfolder: String? = nil
+        dynamicSubfolder: String? = nil,
+        canvasWidth: Int = 0,
+        canvasHeight: Int = 0
     ) {
         self.id = id
         self.filenameStem = filenameStem
@@ -177,6 +202,8 @@ nonisolated struct ClipartCombination: Identifiable, Sendable {
         self.dynamicMetadata = dynamicMetadata
         self.dynamicSlotOrder = dynamicSlotOrder
         self.dynamicSubfolder = dynamicSubfolder
+        self.canvasWidth = canvasWidth
+        self.canvasHeight = canvasHeight
     }
 }
 
@@ -911,29 +938,53 @@ nonisolated enum ClipartKit {
         }
     }
 
-    /// Renders a single combination to a `CGImage` at `pixelSize × pixelSize` applying exact non-destructive anatomical placements.
+    /// Renders a single combination to a `CGImage` fitting inside `pixelSize` max edge (preserving rectangular aspect ratio for multi-subject lineups).
     static func composite(_ combination: ClipartCombination, pixelSize: Int, documentSize: Int = 2000) throws -> CGImage {
+        let docW = combination.canvasWidth > 0 ? combination.canvasWidth : max(1, documentSize)
+        let docH = combination.canvasHeight > 0 ? combination.canvasHeight : max(1, documentSize)
+        let scale = Double(max(1, pixelSize)) / Double(max(docW, docH))
+        let outW = max(1, Int((Double(docW) * scale).rounded()))
+        let outH = max(1, Int((Double(docH) * scale).rounded()))
+        return try composite(combination, outputWidth: outW, outputHeight: outH, documentWidth: docW, documentHeight: docH)
+    }
+
+    /// Renders a combination to an exact `outputWidth × outputHeight` `CGImage`, applying non-destructive placements and horizontal flips.
+    static func composite(
+        _ combination: ClipartCombination,
+        outputWidth: Int,
+        outputHeight: Int,
+        documentWidth: Int,
+        documentHeight: Int
+    ) throws -> CGImage {
         try autoreleasepool {
             guard let context = CGContext(
-                data: nil, width: pixelSize, height: pixelSize,
-                bitsPerComponent: 8, bytesPerRow: pixelSize * 4,
+                data: nil, width: outputWidth, height: outputHeight,
+                bitsPerComponent: 8, bytesPerRow: outputWidth * 4,
                 space: CGColorSpace(name: CGColorSpace.sRGB)!,
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { throw ExportError.render }
-            let fullRect = CGRect(x: 0, y: 0, width: pixelSize, height: pixelSize)
+            let fullRect = CGRect(x: 0, y: 0, width: outputWidth, height: outputHeight)
             context.clear(fullRect)
             context.interpolationQuality = .high
-            let ratio = Double(pixelSize) / Double(max(1, documentSize))
+            let ratioX = Double(outputWidth) / Double(max(1, documentWidth))
+            let ratioY = Double(outputHeight) / Double(max(1, documentHeight))
 
             for item in combination.layers {
                 guard let img = loadLayerImage(item.asset.url, scrubAboveY: item.scrubAboveY) else { continue }
                 let p = item.placement
-                // Convert top-left document coordinates into Core Graphics bottom-left coordinates.
-                let drawW = p.width * ratio
-                let drawH = p.height * ratio
-                let drawX = p.originX * ratio
-                let drawY = Double(pixelSize) - (p.originY * ratio + drawH)
-                context.draw(img, in: CGRect(x: drawX, y: drawY, width: drawW, height: drawH))
+                let drawW = p.width * ratioX
+                let drawH = p.height * ratioY
+                let drawX = p.originX * ratioX
+                let drawY = Double(outputHeight) - (p.originY * ratioY + drawH)
+                if p.flipX {
+                    context.saveGState()
+                    context.translateBy(x: drawX + drawW, y: drawY)
+                    context.scaleBy(x: -1, y: 1)
+                    context.draw(img, in: CGRect(x: 0, y: 0, width: drawW, height: drawH))
+                    context.restoreGState()
+                } else {
+                    context.draw(img, in: CGRect(x: drawX, y: drawY, width: drawW, height: drawH))
+                }
             }
             guard let output = context.makeImage() else { throw ExportError.render }
             return output
@@ -951,7 +1002,6 @@ nonisolated enum ClipartKit {
         progress: @Sendable @escaping (Int, Int, String) -> Void
     ) async throws -> Int {
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        let targetPx = settings.outputSizePx > 0 ? settings.outputSizePx : canvasSize
         let useCMYK = settings.colorMode == .cmyk && settings.format.supportsCMYK
         let activeProfile: CMYKProfile? = useCMYK ? (settings.cmykProfile ?? CMYK.chosen) : nil
         if useCMYK && activeProfile == nil { throw CMYKError.notCMYK }
@@ -1016,8 +1066,21 @@ nonisolated enum ClipartKit {
                     }
                     let outURL = outDir.appendingPathComponent(fileName)
 
+                    let docW = combo.canvasWidth > 0 ? combo.canvasWidth : canvasSize
+                    let docH = combo.canvasHeight > 0 ? combo.canvasHeight : canvasSize
+                    let outW: Int
+                    let outH: Int
+                    if settings.outputSizePx > 0 {
+                        let scale = Double(settings.outputSizePx) / Double(max(docW, docH))
+                        outW = max(1, Int((Double(docW) * scale).rounded()))
+                        outH = max(1, Int((Double(docH) * scale).rounded()))
+                    } else {
+                        outW = docW
+                        outH = docH
+                    }
+
                     try autoreleasepool {
-                        let composited = try composite(combo, pixelSize: targetPx, documentSize: canvasSize)
+                        let composited = try composite(combo, outputWidth: outW, outputHeight: outH, documentWidth: docW, documentHeight: docH)
                         let data = try encodeBatchOutput(composited, settings: settings, cmykProfile: activeProfile)
                         try data.write(to: outURL, options: .atomic)
                     }
@@ -1029,7 +1092,7 @@ nonisolated enum ClipartKit {
                     if isDynamicBatch {
                         let slotVals = dynamicCols.map { combo.dynamicMetadata[$0] ?? "" }
                         row = ([fileName, subRel] + slotVals + [
-                            "\(targetPx)x\(targetPx)",
+                            "\(outW)x\(outH)",
                             "\(Int(settings.dpi.rounded()))",
                             settings.format.rawValue,
                             useCMYK ? "CMYK" : "sRGB",
@@ -1042,7 +1105,7 @@ nonisolated enum ClipartKit {
                             combo.eyeName, combo.hairName, combo.job, combo.baseOutfitName,
                             combo.outerLayerName, combo.accessoryName, combo.hatName,
                             String(format: "%.2f", hatScale),
-                            "\(targetPx)x\(targetPx)",
+                            "\(outW)x\(outH)",
                             "\(Int(settings.dpi.rounded()))",
                             settings.format.rawValue,
                             useCMYK ? "CMYK" : "sRGB",
