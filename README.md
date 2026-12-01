@@ -48,11 +48,11 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🤖 AI Automation Engine (Windows &amp; macOS)</h3>
+      <h3>🤖 AI Automation &amp; Local MCP Control (v1.8.1)</h3>
       <ul>
-        <li><strong>Kéo task &amp; ảnh gốc từ Lark Base (<code>studio/pod/lark_fetch.py</code>)</strong>: Lấy 100% nội dung các cột + tải trọn ảnh gốc Attachment trong ~1.5 giây qua Lark Open API (hỗ trợ cả Base bên ngoài bằng User OAuth).</li>
-        <li><strong>Xuất <code>.PSD</code> &amp; CMYK đa nền tảng</strong>: <code>comp_to_psd.py</code> và <code>pod_preflight.py</code> (tự dùng LittleCMS2 trên Windows và ColorSync trên macOS) chạy mượt không cần mở app giao diện.</li>
-        <li><strong>Bộ quy tắc &amp; Sổ tay QA đi kèm dự án</strong>: <code>GEMINI.md</code>, <code>AGENTS.md</code>, <code>studio/memory/lessons-learned.md</code> tự đồng bộ quy chuẩn tách Pen Tool 4×, soi zoom 300% nền trắng/đen và đóng gói DS ở mọi máy.</li>
+        <li><strong>Tích hợp sẵn Local MCP Server (<code>compositor-mcp</code>)</strong>: AI (Antigravity, ChatGPT/Codex, Claude Desktop, Claude Code) điều khiển trực tiếp <strong>AnhEmEverlas</strong> theo thời gian thực ngay trong lịch sử Undo — mở/tạo dự án, thêm layer/text/shape, vẽ, chỉnh mask/filter, xem preview và xuất file. Bật tại <em>Settings → General → Allow MCP control</em> (chi tiết: <a href="docs/mcp.md">docs/mcp.md</a>).</li>
+        <li><strong>Kéo task &amp; ảnh gốc từ Lark Base (<code>studio/pod/lark_fetch.py</code>)</strong>: Lấy 100% nội dung các cột + tải trọn ảnh gốc Attachment trong ~1.5 giây qua Lark Open API (hỗ trợ cả Base bên ngoài &amp; link rút gọn <code>/record/…</code>).</li>
+        <li><strong>Xuất <code>.PSD</code>, tách kính v3 &amp; CMYK đa nền tảng</strong>: <code>comp_to_psd.py</code>, <code>matte_ai_acrylic_ornament.py</code> và <code>pod_preflight.py</code> chạy mượt trên cả Windows &amp; macOS kèm sổ tay QA (<code>GEMINI.md</code>, <code>SKILL TÁCH DS</code>, <code>lessons-learned.md</code>).</li>
       </ul>
     </td>
   </tr>

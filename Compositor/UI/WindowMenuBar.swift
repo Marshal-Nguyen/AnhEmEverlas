@@ -93,6 +93,7 @@ private struct WindowFileMenu: View {
 private struct WindowEditMenu: View {
     let session: EditorSession
     var applicationDelegate: CompositorApplicationDelegate?
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Menu("Edit") {
@@ -123,7 +124,7 @@ private struct WindowEditMenu: View {
             Button("Content-Aware Fill…") { session.beginFilter(.contentAwareFill) }
                 .disabled(!session.canContentAwareFill)
             Divider()
-            Button("Keyboard Shortcuts…") { ShortcutSettings.shared.show() }
+            Button("Settings & Shortcuts…") { openSettings() }
         }
         .padding(.horizontal, 6)
     }
